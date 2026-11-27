@@ -1,20 +1,20 @@
 {
-  "generated_at": "2026-11-27T20:38:22+00:00",
+  "generated_at": "2026-11-27T21:02:37+00:00",
   "latency_budget_ms": 1500.0,
   "provenance": {
     "package_version": "1.0.0",
-    "git_commit": "unknown",
+    "git_commit": "d4aee98",
     "dataset_sha256": "0b121c7494b0216ba3bf80adce9c79286fe08f14086966f841fe6716e1a24b73",
     "model": "sentence-transformers/all-MiniLM-L6-v2",
     "model_archive_sha256": "913d7300ceae3b2dbc2c50d1de4baacab4be7b9380491c27fab7418616a16ec3",
     "query_set_sha256": "447319ca4369ada877aca46551b9402e663f05880b9998899a00a122f2da9a79",
-    "versions_file_sha256": "207d2b214583916d021022fcac47c5c7e2be6a1ed8699f9e5e6c5d389a684ced",
+    "versions_file_sha256": "455da5107e6275801529207ad1c00e5c8bf4061d703f61170ad4f785e97fef28",
     "index_built_at": "2026-11-27T20:29:47+00:00",
     "catalog_products": "49337",
     "catalog_scope": "priced",
     "python": "3.12.15",
     "platform": "Darwin arm64",
-    "mlflow_parent_run": "b2622dbd49a142b8b771f9279c0cc2e6"
+    "mlflow_parent_run": "7a2158e02be64778b9a1f53b3713fcb4"
   },
   "kpis": [
     {
@@ -73,14 +73,15 @@
       "change": "BM25 over the words the shopper typed. This is the baseline the brief asks us to beat.",
       "variant": "keyword",
       "embedded_text": "title",
-      "run_id": "d49c0f6152cf4b15b07f1b4a08d85da8",
+      "settings": {},
+      "run_id": "0afac834feb9442a86843f1f8c37a433",
       "kpis": {
         "good_match_top3": 84.4,
         "dead_end_searches": 6.2,
         "on_target_results": 63.1,
         "requests_honoured": 62.7,
         "unique_products": 9.69,
-        "p95_response_ms": 0.58
+        "p95_response_ms": 0.55
       },
       "engineering": {
         "precision_at_10": 0.631,
@@ -94,8 +95,8 @@
           "constrained": 0.406,
           "keyword": 0.928
         },
-        "latency_p50_ms": 0.38,
-        "latency_p95_ms": 0.58
+        "latency_p50_ms": 0.37,
+        "latency_p95_ms": 0.55
       }
     },
     {
@@ -104,14 +105,15 @@
       "change": "Price, age and gender phrases become hard filters instead of search words.",
       "variant": "keyword+parse",
       "embedded_text": "title",
-      "run_id": "ca94a0dad7e4421fbab7766542fa3d18",
+      "settings": {},
+      "run_id": "97a990bf35914385b790375b7340b914",
       "kpis": {
         "good_match_top3": 93.8,
         "dead_end_searches": 3.1,
         "on_target_results": 74.1,
         "requests_honoured": 94.5,
         "unique_products": 9.44,
-        "p95_response_ms": 0.77
+        "p95_response_ms": 0.75
       },
       "engineering": {
         "precision_at_10": 0.741,
@@ -125,8 +127,8 @@
           "constrained": 0.736,
           "keyword": 0.928
         },
-        "latency_p50_ms": 0.44,
-        "latency_p95_ms": 0.77
+        "latency_p50_ms": 0.42,
+        "latency_p95_ms": 0.75
       }
     },
     {
@@ -135,14 +137,15 @@
       "change": "Sentence embeddings of title and bullet points, fused with BM25 by reciprocal rank fusion.",
       "variant": "hybrid",
       "embedded_text": "title+bullets",
-      "run_id": "90028e49826b4b369832a5e9a1a9b1da",
+      "settings": {},
+      "run_id": "dc81e7bb3e0b46acb19319653a97d683",
       "kpis": {
         "good_match_top3": 93.8,
         "dead_end_searches": 0,
         "on_target_results": 80.9,
         "requests_honoured": 95.5,
         "unique_products": 9.25,
-        "p95_response_ms": 2.54
+        "p95_response_ms": 2.58
       },
       "engineering": {
         "precision_at_10": 0.809,
@@ -156,8 +159,8 @@
           "constrained": 0.816,
           "keyword": 1.0
         },
-        "latency_p50_ms": 2.13,
-        "latency_p95_ms": 2.54
+        "latency_p50_ms": 2.14,
+        "latency_p95_ms": 2.58
       }
     },
     {
@@ -166,14 +169,17 @@
       "change": "A result within cosine 0.95 of a higher-ranked result is skipped.",
       "variant": "hybrid+dedup",
       "embedded_text": "title+bullets",
-      "run_id": "8dc983d1a09c4342b9dbadb755103c32",
+      "settings": {
+        "duplicate_threshold": 0.95
+      },
+      "run_id": "be6aa22c0e3c427aa9a4a727df3258ee",
       "kpis": {
         "good_match_top3": 93.8,
         "dead_end_searches": 0,
         "on_target_results": 79.1,
         "requests_honoured": 95.5,
         "unique_products": 9.88,
-        "p95_response_ms": 2.66
+        "p95_response_ms": 2.57
       },
       "engineering": {
         "precision_at_10": 0.791,
@@ -187,24 +193,27 @@
           "constrained": 0.807,
           "keyword": 1.0
         },
-        "latency_p50_ms": 2.22,
-        "latency_p95_ms": 2.66
+        "latency_p50_ms": 2.16,
+        "latency_p95_ms": 2.57
       }
     },
     {
-      "version": "1.0",
+      "version": "0.5",
       "title": "Embeds titles only",
       "change": "Bullet points diluted the embedding, so the embedding model now reads the title alone.",
       "variant": "hybrid+dedup",
       "embedded_text": "title",
-      "run_id": "5c1cfff321a64074b768ca4b6d908786",
+      "settings": {
+        "duplicate_threshold": 0.95
+      },
+      "run_id": "4c8a205d5c2a4e98aa6b73da4a8b3fd5",
       "kpis": {
         "good_match_top3": 100,
         "dead_end_searches": 0,
         "on_target_results": 83.4,
         "requests_honoured": 97.3,
         "unique_products": 9.84,
-        "p95_response_ms": 2.69
+        "p95_response_ms": 2.58
       },
       "engineering": {
         "precision_at_10": 0.834,
@@ -218,8 +227,42 @@
           "constrained": 0.839,
           "keyword": 1.0
         },
+        "latency_p50_ms": 2.16,
+        "latency_p95_ms": 2.58
+      }
+    },
+    {
+      "version": "1.0",
+      "title": "Re-measured duplicate threshold",
+      "change": "On title embeddings, colour and size variants start at cosine 0.92, so the threshold moved there.",
+      "variant": "hybrid+dedup",
+      "embedded_text": "title",
+      "settings": {
+        "duplicate_threshold": 0.92
+      },
+      "run_id": "fe35c713bf0a4249b8ff6274efd60154",
+      "kpis": {
+        "good_match_top3": 100,
+        "dead_end_searches": 0,
+        "on_target_results": 82.8,
+        "requests_honoured": 97.3,
+        "unique_products": 9.97,
+        "p95_response_ms": 2.88
+      },
+      "engineering": {
+        "precision_at_10": 0.828,
+        "distinct_precision_at_10": 0.825,
+        "ndcg_at_10": 0.849,
+        "constraints_met": 0.973,
+        "near_duplicates_per_page": 0.03,
+        "by_category": {
+          "brief": 0.645,
+          "intent": 0.841,
+          "constrained": 0.831,
+          "keyword": 1.0
+        },
         "latency_p50_ms": 2.18,
-        "latency_p95_ms": 2.69
+        "latency_p95_ms": 2.88
       }
     }
   ]

@@ -173,7 +173,7 @@ const svgEl = (tag, attrs = {}) => {
 const fmt = (kpi, value) => {
   if (kpi.unit === "%") return `${value.toFixed(0)}`;
   if (kpi.unit === "ms") return value < 10 ? value.toFixed(1) : value.toFixed(0);
-  return value.toFixed(1);
+  return value.toFixed(2);
 };
 const unitText = (kpi) => (kpi.unit === "%" ? "%" : kpi.unit === "ms" ? " ms" : ` ${kpi.unit}`);
 
@@ -217,7 +217,7 @@ function render() {
       deltaText = "no change from keyword search";
       cls = "same";
     } else {
-      const amount = kpi.unit === "%" ? `${Math.abs(diff).toFixed(0)} pts` : Math.abs(diff).toFixed(1);
+      const amount = kpi.unit === "%" ? `${Math.abs(diff).toFixed(0)} pts` : Math.abs(diff).toFixed(2);
       deltaText = `${improved ? "▲ better" : "▼ worse"} by ${amount} than keyword search`;
       cls = improved ? "better" : "worse";
     }
