@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-11-27T21:02:37+00:00",
+  "generated_at": "2026-11-27T21:03:16+00:00",
   "latency_budget_ms": 1500.0,
   "provenance": {
     "package_version": "1.0.0",
-    "git_commit": "d4aee98",
+    "git_commit": "78db05a",
     "dataset_sha256": "0b121c7494b0216ba3bf80adce9c79286fe08f14086966f841fe6716e1a24b73",
     "model": "sentence-transformers/all-MiniLM-L6-v2",
     "model_archive_sha256": "913d7300ceae3b2dbc2c50d1de4baacab4be7b9380491c27fab7418616a16ec3",
@@ -14,7 +14,7 @@
     "catalog_scope": "priced",
     "python": "3.12.15",
     "platform": "Darwin arm64",
-    "mlflow_parent_run": "7a2158e02be64778b9a1f53b3713fcb4"
+    "mlflow_parent_run": "d91ec2ceb4a843ac9161428a59853e5f"
   },
   "kpis": [
     {
@@ -74,14 +74,14 @@
       "variant": "keyword",
       "embedded_text": "title",
       "settings": {},
-      "run_id": "0afac834feb9442a86843f1f8c37a433",
+      "run_id": "a374f6ccd44e499d95215088edbf1324",
       "kpis": {
         "good_match_top3": 84.4,
         "dead_end_searches": 6.2,
         "on_target_results": 63.1,
         "requests_honoured": 62.7,
         "unique_products": 9.69,
-        "p95_response_ms": 0.55
+        "p95_response_ms": 0.56
       },
       "engineering": {
         "precision_at_10": 0.631,
@@ -95,8 +95,8 @@
           "constrained": 0.406,
           "keyword": 0.928
         },
-        "latency_p50_ms": 0.37,
-        "latency_p95_ms": 0.55
+        "latency_p50_ms": 0.36,
+        "latency_p95_ms": 0.56
       }
     },
     {
@@ -106,7 +106,7 @@
       "variant": "keyword+parse",
       "embedded_text": "title",
       "settings": {},
-      "run_id": "97a990bf35914385b790375b7340b914",
+      "run_id": "389c1f4b495c4dbba2765d640aa7243d",
       "kpis": {
         "good_match_top3": 93.8,
         "dead_end_searches": 3.1,
@@ -138,14 +138,14 @@
       "variant": "hybrid",
       "embedded_text": "title+bullets",
       "settings": {},
-      "run_id": "dc81e7bb3e0b46acb19319653a97d683",
+      "run_id": "fcea88ec54a3442483e4066da23c9a1f",
       "kpis": {
         "good_match_top3": 93.8,
         "dead_end_searches": 0,
         "on_target_results": 80.9,
         "requests_honoured": 95.5,
         "unique_products": 9.25,
-        "p95_response_ms": 2.58
+        "p95_response_ms": 2.46
       },
       "engineering": {
         "precision_at_10": 0.809,
@@ -159,8 +159,8 @@
           "constrained": 0.816,
           "keyword": 1.0
         },
-        "latency_p50_ms": 2.14,
-        "latency_p95_ms": 2.58
+        "latency_p50_ms": 2.08,
+        "latency_p95_ms": 2.46
       }
     },
     {
@@ -172,14 +172,14 @@
       "settings": {
         "duplicate_threshold": 0.95
       },
-      "run_id": "be6aa22c0e3c427aa9a4a727df3258ee",
+      "run_id": "2d542ddb3ba247d0b614ff01a22ddd7a",
       "kpis": {
         "good_match_top3": 93.8,
         "dead_end_searches": 0,
         "on_target_results": 79.1,
         "requests_honoured": 95.5,
         "unique_products": 9.88,
-        "p95_response_ms": 2.57
+        "p95_response_ms": 2.51
       },
       "engineering": {
         "precision_at_10": 0.791,
@@ -193,8 +193,8 @@
           "constrained": 0.807,
           "keyword": 1.0
         },
-        "latency_p50_ms": 2.16,
-        "latency_p95_ms": 2.57
+        "latency_p50_ms": 2.14,
+        "latency_p95_ms": 2.51
       }
     },
     {
@@ -206,14 +206,14 @@
       "settings": {
         "duplicate_threshold": 0.95
       },
-      "run_id": "4c8a205d5c2a4e98aa6b73da4a8b3fd5",
+      "run_id": "1ff62736ec724446892ed0e31f96e27f",
       "kpis": {
         "good_match_top3": 100,
         "dead_end_searches": 0,
         "on_target_results": 83.4,
         "requests_honoured": 97.3,
         "unique_products": 9.84,
-        "p95_response_ms": 2.58
+        "p95_response_ms": 2.52
       },
       "engineering": {
         "precision_at_10": 0.834,
@@ -227,8 +227,8 @@
           "constrained": 0.839,
           "keyword": 1.0
         },
-        "latency_p50_ms": 2.16,
-        "latency_p95_ms": 2.58
+        "latency_p50_ms": 2.09,
+        "latency_p95_ms": 2.52
       }
     },
     {
@@ -240,14 +240,14 @@
       "settings": {
         "duplicate_threshold": 0.92
       },
-      "run_id": "fe35c713bf0a4249b8ff6274efd60154",
+      "run_id": "1fc3d39ac48b4e8ca87f408b9d7a941e",
       "kpis": {
         "good_match_top3": 100,
         "dead_end_searches": 0,
         "on_target_results": 82.8,
         "requests_honoured": 97.3,
         "unique_products": 9.97,
-        "p95_response_ms": 2.88
+        "p95_response_ms": 2.57
       },
       "engineering": {
         "precision_at_10": 0.828,
@@ -261,8 +261,8 @@
           "constrained": 0.831,
           "keyword": 1.0
         },
-        "latency_p50_ms": 2.18,
-        "latency_p95_ms": 2.88
+        "latency_p50_ms": 2.12,
+        "latency_p95_ms": 2.57
       }
     }
   ]

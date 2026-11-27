@@ -161,8 +161,10 @@ def log_to_mlflow(
             v = result.version
             with mlflow.start_run(experiment_id=experiment_id, run_name=f"v{v.version} {v.title}", nested=True) as run:
                 mlflow.set_tags({**prov, "version": v.version, "change": v.change})
+                # The version's own settings override the defaults, so the run records what it ran with.
+                params = {**shared_params, **v.settings}
                 mlflow.log_params(
-                    {**shared_params, "version": v.version, "variant": v.variant, "embedded_text": v.embedded_text}
+                    {**params, "version": v.version, "variant": v.variant, "embedded_text": v.embedded_text}
                 )
                 mlflow.log_metrics(_flat_metrics(result))
                 mlflow.log_dict({"queries": [asdict(o) for o in result.outcomes]}, "per_query.json")

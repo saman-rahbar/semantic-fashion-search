@@ -38,8 +38,9 @@ variant = "keyword"
 version = "0.9"
 title = "Hybrid on longer text"
 change = "Embeds title and bullets."
-variant = "hybrid"
+variant = "hybrid+dedup"
 embedded_text = "title+bullets"
+settings = { duplicate_threshold = 0.97 }
 
 [[version]]
 version = "1.0"
@@ -117,6 +118,8 @@ def test_track_logs_a_run_per_version_to_mlflow(workspace):
     mlflow.set_tracking_uri(f"sqlite:///{workspace / 'data' / 'mlflow' / 'mlflow.db'}")
     run = mlflow.get_run(run_ids[-1])
     assert run.data.params["variant"] == "hybrid+dedup"
+    assert run.data.params["duplicate_threshold"] == "0.92"
+    assert mlflow.get_run(run_ids[1]).data.params["duplicate_threshold"] == "0.97"
     assert run.data.tags["dataset_sha256"] == data["provenance"]["dataset_sha256"]
     assert "kpi_good_match_top3" in run.data.metrics
 

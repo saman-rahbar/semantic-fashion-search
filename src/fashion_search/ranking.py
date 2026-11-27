@@ -31,7 +31,7 @@ def collapse_duplicates(candidates: Ranked, vectors: np.ndarray, limit: int, thr
 
     Amazon lists colour and size variants of one item as separate products. Among the top
     30 results of the evaluation queries, pairs of title embeddings with cosine of 0.92 or
-    more were mostly the same product name in another colour or size (62% to 97% by band),
+    more were mostly the same product name in another colour or size (63% to 97% by band),
     while below 0.92 only about 6% were. The default threshold sits at that edge.
     """
     if len(candidates) == 0:
