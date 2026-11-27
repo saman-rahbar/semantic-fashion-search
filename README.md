@@ -235,7 +235,7 @@ The same records feed a dashboard for non-technical readers. It answers question
 - **Some shopper words never appear in product titles.** For *"something to wear to a job interview"*, sellers write "business casual" or "office", so the quality score is 0.47 and several listings that merely mention "job", such as a socks pack called "The Job Site", get through. For *"men's running shoes under $50"*, the small model mixes up running shoes and running shorts. A model trained on shopping queries, or rewriting the request into catalog vocabulary, is the first thing to test.
 - **"Outfit" means one kind of item.** The beach request returns dresses, cover-ups and rompers, rarely sandals or a hat. Splitting an outfit into item types and filling each is the natural next feature.
 - **Age is not matched to size.** "6-year-old" limits results to children's items but does not prefer size 6.
-- **No review signal.** A listing with one 1-star review can outrank one with 1,441 good reviews. A small boost for well-reviewed products, checked against click data, would help.
+- **No review signal.** Reviews play no part in ranking yet: for the rain jacket request, a jacket with 2 reviews ranks above one with 1,441. A small boost for well-reviewed products, checked against click data, would help.
 
 ## For engineers
 
