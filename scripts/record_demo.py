@@ -8,6 +8,7 @@ recording tools only, so they are not project dependencies:
 
 from __future__ import annotations
 
+import contextlib
 import io
 import sys
 from pathlib import Path
@@ -41,10 +42,8 @@ def settle(page: Page) -> None:
     page.wait_for_selector(".card")
     page.wait_for_load_state("networkidle")
     page.wait_for_timeout(250)
-    try:
+    with contextlib.suppress(PlaywrightTimeout):  # a missing product photo should not stop the recording
         page.wait_for_function(VISIBLE_IMAGES_LOADED, timeout=10000)
-    except PlaywrightTimeout:
-        pass  # a missing product photo should not stop the recording
     page.wait_for_timeout(300)
 
 
