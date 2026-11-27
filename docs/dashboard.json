@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-11-27T21:03:16+00:00",
+  "generated_at": "2026-11-27T21:04:23+00:00",
   "latency_budget_ms": 1500.0,
   "provenance": {
     "package_version": "1.0.0",
-    "git_commit": "78db05a",
+    "git_commit": "5189203",
     "dataset_sha256": "0b121c7494b0216ba3bf80adce9c79286fe08f14086966f841fe6716e1a24b73",
     "model": "sentence-transformers/all-MiniLM-L6-v2",
     "model_archive_sha256": "913d7300ceae3b2dbc2c50d1de4baacab4be7b9380491c27fab7418616a16ec3",
@@ -14,7 +14,7 @@
     "catalog_scope": "priced",
     "python": "3.12.15",
     "platform": "Darwin arm64",
-    "mlflow_parent_run": "d91ec2ceb4a843ac9161428a59853e5f"
+    "mlflow_parent_run": "826e5df75d3b4478a174410aa2aea4a3"
   },
   "kpis": [
     {
@@ -74,14 +74,14 @@
       "variant": "keyword",
       "embedded_text": "title",
       "settings": {},
-      "run_id": "a374f6ccd44e499d95215088edbf1324",
+      "run_id": "9044fe2ebabf4ccc878e1a329197c804",
       "kpis": {
         "good_match_top3": 84.4,
         "dead_end_searches": 6.2,
         "on_target_results": 63.1,
         "requests_honoured": 62.7,
         "unique_products": 9.69,
-        "p95_response_ms": 0.56
+        "p95_response_ms": 0.54
       },
       "engineering": {
         "precision_at_10": 0.631,
@@ -96,7 +96,7 @@
           "keyword": 0.928
         },
         "latency_p50_ms": 0.36,
-        "latency_p95_ms": 0.56
+        "latency_p95_ms": 0.54
       }
     },
     {
@@ -106,14 +106,14 @@
       "variant": "keyword+parse",
       "embedded_text": "title",
       "settings": {},
-      "run_id": "389c1f4b495c4dbba2765d640aa7243d",
+      "run_id": "08bb39a3f95d41a985de322ac31453ba",
       "kpis": {
         "good_match_top3": 93.8,
         "dead_end_searches": 3.1,
         "on_target_results": 74.1,
         "requests_honoured": 94.5,
         "unique_products": 9.44,
-        "p95_response_ms": 0.75
+        "p95_response_ms": 0.73
       },
       "engineering": {
         "precision_at_10": 0.741,
@@ -128,7 +128,7 @@
           "keyword": 0.928
         },
         "latency_p50_ms": 0.42,
-        "latency_p95_ms": 0.75
+        "latency_p95_ms": 0.73
       }
     },
     {
@@ -138,14 +138,14 @@
       "variant": "hybrid",
       "embedded_text": "title+bullets",
       "settings": {},
-      "run_id": "fcea88ec54a3442483e4066da23c9a1f",
+      "run_id": "a57d85d5b7ad4afaa099b7785285fb03",
       "kpis": {
         "good_match_top3": 93.8,
         "dead_end_searches": 0,
         "on_target_results": 80.9,
         "requests_honoured": 95.5,
         "unique_products": 9.25,
-        "p95_response_ms": 2.46
+        "p95_response_ms": 2.45
       },
       "engineering": {
         "precision_at_10": 0.809,
@@ -159,8 +159,8 @@
           "constrained": 0.816,
           "keyword": 1.0
         },
-        "latency_p50_ms": 2.08,
-        "latency_p95_ms": 2.46
+        "latency_p50_ms": 2.07,
+        "latency_p95_ms": 2.45
       }
     },
     {
@@ -172,14 +172,14 @@
       "settings": {
         "duplicate_threshold": 0.95
       },
-      "run_id": "2d542ddb3ba247d0b614ff01a22ddd7a",
+      "run_id": "c7805ac4245748569ae9881eb53b0199",
       "kpis": {
         "good_match_top3": 93.8,
         "dead_end_searches": 0,
         "on_target_results": 79.1,
         "requests_honoured": 95.5,
         "unique_products": 9.88,
-        "p95_response_ms": 2.51
+        "p95_response_ms": 2.55
       },
       "engineering": {
         "precision_at_10": 0.791,
@@ -193,8 +193,8 @@
           "constrained": 0.807,
           "keyword": 1.0
         },
-        "latency_p50_ms": 2.14,
-        "latency_p95_ms": 2.51
+        "latency_p50_ms": 2.12,
+        "latency_p95_ms": 2.55
       }
     },
     {
@@ -206,14 +206,14 @@
       "settings": {
         "duplicate_threshold": 0.95
       },
-      "run_id": "1ff62736ec724446892ed0e31f96e27f",
+      "run_id": "928b7110a5654a8abfda7e721ace9907",
       "kpis": {
         "good_match_top3": 100,
         "dead_end_searches": 0,
         "on_target_results": 83.4,
         "requests_honoured": 97.3,
         "unique_products": 9.84,
-        "p95_response_ms": 2.52
+        "p95_response_ms": 2.53
       },
       "engineering": {
         "precision_at_10": 0.834,
@@ -227,8 +227,8 @@
           "constrained": 0.839,
           "keyword": 1.0
         },
-        "latency_p50_ms": 2.09,
-        "latency_p95_ms": 2.52
+        "latency_p50_ms": 2.13,
+        "latency_p95_ms": 2.53
       }
     },
     {
@@ -240,14 +240,14 @@
       "settings": {
         "duplicate_threshold": 0.92
       },
-      "run_id": "1fc3d39ac48b4e8ca87f408b9d7a941e",
+      "run_id": "ef102b556faa4760b034a9d2e38d8c8b",
       "kpis": {
         "good_match_top3": 100,
         "dead_end_searches": 0,
         "on_target_results": 82.8,
         "requests_honoured": 97.3,
         "unique_products": 9.97,
-        "p95_response_ms": 2.57
+        "p95_response_ms": 2.52
       },
       "engineering": {
         "precision_at_10": 0.828,
@@ -262,7 +262,7 @@
           "keyword": 1.0
         },
         "latency_p50_ms": 2.12,
-        "latency_p95_ms": 2.57
+        "latency_p95_ms": 2.52
       }
     }
   ]
