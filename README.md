@@ -175,7 +175,7 @@ By kind of request, the quality score goes from 0.349 to 0.645 for the three req
 
 **Why the shipped version scores slightly lower than the row above it.** The rules count four colours of one jacket as four good results. Counting each product once, the shipped version is the best of the five (decision 5 below).
 
-**Speed under load.** On one server process, 95 of 100 searches finish within 3.6 ms with one shopper, 15 ms with 8 at once and 65 ms with 32 at once. The full report is [docs/evaluation.md](docs/evaluation.md), and [docs/experiments.md](docs/experiments.md) shows which settings matter and which do not.
+**Speed under load.** On one server process, 95 of 100 searches finish within 3.6 ms with one shopper, 15 ms with 8 at once and 65 ms with 32 at once. The full report is [docs/evaluation.md](docs/evaluation.md), and [docs/experiments.md](docs/experiments.md) shows which settings matter and which do not. Two notebooks show the groundwork: [01_data_exploration](notebooks/01_data_exploration.ipynb) profiles the raw data and every cleaning step, and [02_retrieval_experiments](notebooks/02_retrieval_experiments.ipynb) holds the experiments that set the defaults. Both use only the package's own functions.
 
 ## Five design decisions
 
@@ -225,7 +225,7 @@ By kind of request, the quality score goes from 0.349 to 0.645 for the three req
 
 **Alternatives.** Show the ranking as it is; a standard diversity method (maximal marginal relevance); group by a product family code.
 
-**Evidence.** Repeats fall from 0.69 to 0.03 per page, and distinct good results rise from 79% to 83%. The quality score drops from 0.871 to 0.849 only because the rules reward repeats. The 0.92 cut-off was measured, not tuned: among top results, pairs of products this similar were mostly the same item in another colour or size, and below it only 6% were. The diversity method was tried first; it cost quality and still showed the four colours, because combined scores are nearly flat at the top.
+**Evidence.** Repeats fall from 0.69 to 0.03 per page, and distinct good results rise from 79% to 83%. The quality score drops from 0.871 to 0.849 only because the rules reward repeats. The 0.92 cut-off was measured, not tuned: among top results, 83% of pairs this similar were the same item in another colour or size, and below it 6% or fewer were. The diversity method was tried first; it cost quality and still showed the four colours, because combined scores are nearly flat at the top.
 
 **What would change it.** A product family code in the catalog (group by it instead), or click data showing shoppers want each colour as its own result.
 
@@ -256,6 +256,8 @@ Every number in this README can be regenerated with one command:
 [eval/versions.toml](eval/versions.toml) lists six versions of the pipeline, from keyword search to what ships, each adding one change and pinning its own settings. `make track` rebuilds each from that file and records it in MLflow with its settings, results, per-request detail, the git commit and the fingerprints of the data, model and test set. Anyone can reproduce any version without an old copy of the code.
 
 In the MLflow viewer, metrics are grouped so the charts read on their own: `customer/` for what a shopper notices (good match in the top 3, budget respected), `quality/` for ranking metrics and `speed/` for latency. Every run carries a short written comparison with the reference run, shown as its description, and the stakeholder dashboard is attached to each set of runs.
+
+![MLflow chart view: each customer measure compared across the six pipeline versions](docs/images/mlflow.png)
 
 The same records feed a dashboard for non-technical readers. It answers questions such as *"how often does a shopper see a good match before scrolling?"* and *"do we respect the budget?"*, shows how each version moved those answers, and maps each one back to the engineering metric it comes from.
 
@@ -298,6 +300,7 @@ src/fashion_search/
     dashboard.py        the stakeholder page
 models.toml             embedding models you can switch between
 eval/                   test requests and pipeline versions
+notebooks/              data exploration and the retrieval experiments, with outputs saved
 scripts/                experiments, speed test, diagram rendering, demo recording
 tests/                  119 tests, no network needed, about 4 seconds
 docs/                   design, data checks, evaluation, experiments, dashboards, diagrams

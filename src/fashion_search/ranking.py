@@ -42,9 +42,9 @@ class DuplicateFilter:
     """Keep the ranking order, but skip a product nearly identical to one already kept.
 
     Amazon lists colour and size variants of one item as separate products. Among the top
-    30 results of the evaluation queries, pairs of title embeddings with cosine of 0.92 or
-    more were mostly the same product name in another colour or size (63% to 97% by band),
-    while below 0.92 only about 6% were. The default threshold sits at that edge.
+    30 results of the evaluation queries, 83% of pairs of title embeddings with cosine of
+    0.92 or more were the same product in another colour or size, against 6% or fewer below
+    it. The default threshold sits at that edge (notebooks/02_retrieval_experiments.ipynb).
     """
 
     def __init__(self, vectors: np.ndarray, threshold: float = 0.92) -> None:

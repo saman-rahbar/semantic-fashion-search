@@ -1,24 +1,25 @@
 {
-  "generated_at": "2026-11-27T21:04:23+00:00",
+  "heading": "Search quality, version by version",
+  "intro": "6 versions of the search pipeline, scored on the same test searches. v0.1 is plain keyword search; v1.0 is what ships.",
+  "generated_at": "2026-11-27T22:40:04+00:00",
   "latency_budget_ms": 1500.0,
   "provenance": {
     "package_version": "1.0.0",
-    "git_commit": "5189203",
+    "git_commit": "9980471",
     "dataset_sha256": "0b121c7494b0216ba3bf80adce9c79286fe08f14086966f841fe6716e1a24b73",
-    "model": "sentence-transformers/all-MiniLM-L6-v2",
-    "model_archive_sha256": "913d7300ceae3b2dbc2c50d1de4baacab4be7b9380491c27fab7418616a16ec3",
-    "query_set_sha256": "447319ca4369ada877aca46551b9402e663f05880b9998899a00a122f2da9a79",
-    "versions_file_sha256": "455da5107e6275801529207ad1c00e5c8bf4061d703f61170ad4f785e97fef28",
-    "index_built_at": "2026-11-27T20:29:47+00:00",
+    "catalog_sha256": "619122c313016da1c5f50f4a69106e89f9c005fc8a197c4597b5c8f2a93f36e9",
     "catalog_products": "49337",
     "catalog_scope": "priced",
+    "models_built": "minilm",
+    "query_set_sha256": "447319ca4369ada877aca46551b9402e663f05880b9998899a00a122f2da9a79",
     "python": "3.12.15",
     "platform": "Darwin arm64",
-    "mlflow_parent_run": "826e5df75d3b4478a174410aa2aea4a3"
+    "versions_file_sha256": "455da5107e6275801529207ad1c00e5c8bf4061d703f61170ad4f785e97fef28",
+    "mlflow_parent_run": "781227c426af4668b4fdae245d1d62c1"
   },
   "kpis": [
     {
-      "key": "good_match_top3",
+      "key": "good_match_top3_pct",
       "label": "Good match in the top 3",
       "question": "How often does a shopper see something that fits before scrolling?",
       "unit": "%",
@@ -26,7 +27,7 @@
       "source": "Share of queries with at least one relevant product in positions 1 to 3"
     },
     {
-      "key": "dead_end_searches",
+      "key": "dead_end_searches_pct",
       "label": "Dead-end searches",
       "question": "How often does a shopper get a first page with nothing usable on it?",
       "unit": "%",
@@ -34,7 +35,7 @@
       "source": "Share of queries with no relevant product in the top 10"
     },
     {
-      "key": "on_target_results",
+      "key": "on_target_results_pct",
       "label": "On-target results",
       "question": "Of what we show, how much actually fits the request?",
       "unit": "%",
@@ -42,7 +43,7 @@
       "source": "Precision@10"
     },
     {
-      "key": "requests_honoured",
+      "key": "requests_honoured_pct",
       "label": "Budget and age requests honoured",
       "question": "When a shopper says 'under $40' or 'for a 6-year-old', do we respect it?",
       "unit": "%",
@@ -50,7 +51,7 @@
       "source": "Share of returned products meeting the stated price and audience"
     },
     {
-      "key": "unique_products",
+      "key": "unique_products_of_10",
       "label": "Different products per page",
       "question": "Is the first page ten choices, or the same item in several colours?",
       "unit": "of 10",
@@ -72,16 +73,18 @@
       "title": "Keyword search",
       "change": "BM25 over the words the shopper typed. This is the baseline the brief asks us to beat.",
       "variant": "keyword",
+      "model": "minilm",
       "embedded_text": "title",
       "settings": {},
-      "run_id": "9044fe2ebabf4ccc878e1a329197c804",
+      "label": "v0.1",
+      "run_id": "7274a8dcfc644cb0ae98d6cecd19810e",
       "kpis": {
-        "good_match_top3": 84.4,
-        "dead_end_searches": 6.2,
-        "on_target_results": 63.1,
-        "requests_honoured": 62.7,
-        "unique_products": 9.69,
-        "p95_response_ms": 0.54
+        "good_match_top3_pct": 84.4,
+        "dead_end_searches_pct": 6.2,
+        "on_target_results_pct": 63.1,
+        "requests_honoured_pct": 62.7,
+        "unique_products_of_10": 9.69,
+        "p95_response_ms": 0.52
       },
       "engineering": {
         "precision_at_10": 0.631,
@@ -95,8 +98,9 @@
           "constrained": 0.406,
           "keyword": 0.928
         },
-        "latency_p50_ms": 0.36,
-        "latency_p95_ms": 0.54
+        "latency_p50_ms": 0.34,
+        "latency_p95_ms": 0.52,
+        "latency_p99_ms": 0.55
       }
     },
     {
@@ -104,16 +108,18 @@
       "title": "Reads budget and audience",
       "change": "Price, age and gender phrases become hard filters instead of search words.",
       "variant": "keyword+parse",
+      "model": "minilm",
       "embedded_text": "title",
       "settings": {},
-      "run_id": "08bb39a3f95d41a985de322ac31453ba",
+      "label": "v0.2",
+      "run_id": "e338fd3f10e74369bfc3619a1a613ad2",
       "kpis": {
-        "good_match_top3": 93.8,
-        "dead_end_searches": 3.1,
-        "on_target_results": 74.1,
-        "requests_honoured": 94.5,
-        "unique_products": 9.44,
-        "p95_response_ms": 0.73
+        "good_match_top3_pct": 93.8,
+        "dead_end_searches_pct": 3.1,
+        "on_target_results_pct": 74.1,
+        "requests_honoured_pct": 94.5,
+        "unique_products_of_10": 9.44,
+        "p95_response_ms": 0.69
       },
       "engineering": {
         "precision_at_10": 0.741,
@@ -127,8 +133,9 @@
           "constrained": 0.736,
           "keyword": 0.928
         },
-        "latency_p50_ms": 0.42,
-        "latency_p95_ms": 0.73
+        "latency_p50_ms": 0.4,
+        "latency_p95_ms": 0.69,
+        "latency_p99_ms": 0.91
       }
     },
     {
@@ -136,16 +143,18 @@
       "title": "Adds meaning-based retrieval",
       "change": "Sentence embeddings of title and bullet points, fused with BM25 by reciprocal rank fusion.",
       "variant": "hybrid",
+      "model": "minilm",
       "embedded_text": "title+bullets",
       "settings": {},
-      "run_id": "a57d85d5b7ad4afaa099b7785285fb03",
+      "label": "v0.3",
+      "run_id": "8eaafa0b7c5a4534a9d8e785fb242b21",
       "kpis": {
-        "good_match_top3": 93.8,
-        "dead_end_searches": 0,
-        "on_target_results": 80.9,
-        "requests_honoured": 95.5,
-        "unique_products": 9.25,
-        "p95_response_ms": 2.45
+        "good_match_top3_pct": 93.8,
+        "dead_end_searches_pct": 0,
+        "on_target_results_pct": 80.9,
+        "requests_honoured_pct": 95.5,
+        "unique_products_of_10": 9.25,
+        "p95_response_ms": 2.48
       },
       "engineering": {
         "precision_at_10": 0.809,
@@ -159,8 +168,9 @@
           "constrained": 0.816,
           "keyword": 1.0
         },
-        "latency_p50_ms": 2.07,
-        "latency_p95_ms": 2.45
+        "latency_p50_ms": 2.06,
+        "latency_p95_ms": 2.48,
+        "latency_p99_ms": 2.65
       }
     },
     {
@@ -168,18 +178,20 @@
       "title": "Hides colour and size repeats",
       "change": "A result within cosine 0.95 of a higher-ranked result is skipped.",
       "variant": "hybrid+dedup",
+      "model": "minilm",
       "embedded_text": "title+bullets",
       "settings": {
         "duplicate_threshold": 0.95
       },
-      "run_id": "c7805ac4245748569ae9881eb53b0199",
+      "label": "v0.4",
+      "run_id": "5aa531df78c14425bd53134d8e4e5228",
       "kpis": {
-        "good_match_top3": 93.8,
-        "dead_end_searches": 0,
-        "on_target_results": 79.1,
-        "requests_honoured": 95.5,
-        "unique_products": 9.88,
-        "p95_response_ms": 2.55
+        "good_match_top3_pct": 93.8,
+        "dead_end_searches_pct": 0,
+        "on_target_results_pct": 79.1,
+        "requests_honoured_pct": 95.5,
+        "unique_products_of_10": 9.88,
+        "p95_response_ms": 2.54
       },
       "engineering": {
         "precision_at_10": 0.791,
@@ -193,8 +205,9 @@
           "constrained": 0.807,
           "keyword": 1.0
         },
-        "latency_p50_ms": 2.12,
-        "latency_p95_ms": 2.55
+        "latency_p50_ms": 2.14,
+        "latency_p95_ms": 2.54,
+        "latency_p99_ms": 2.73
       }
     },
     {
@@ -202,18 +215,20 @@
       "title": "Embeds titles only",
       "change": "Bullet points diluted the embedding, so the embedding model now reads the title alone.",
       "variant": "hybrid+dedup",
+      "model": "minilm",
       "embedded_text": "title",
       "settings": {
         "duplicate_threshold": 0.95
       },
-      "run_id": "928b7110a5654a8abfda7e721ace9907",
+      "label": "v0.5",
+      "run_id": "6dabf9a7a07e43cfae6015ee6008dfac",
       "kpis": {
-        "good_match_top3": 100,
-        "dead_end_searches": 0,
-        "on_target_results": 83.4,
-        "requests_honoured": 97.3,
-        "unique_products": 9.84,
-        "p95_response_ms": 2.53
+        "good_match_top3_pct": 100,
+        "dead_end_searches_pct": 0,
+        "on_target_results_pct": 83.4,
+        "requests_honoured_pct": 97.3,
+        "unique_products_of_10": 9.84,
+        "p95_response_ms": 2.56
       },
       "engineering": {
         "precision_at_10": 0.834,
@@ -227,8 +242,9 @@
           "constrained": 0.839,
           "keyword": 1.0
         },
-        "latency_p50_ms": 2.13,
-        "latency_p95_ms": 2.53
+        "latency_p50_ms": 2.12,
+        "latency_p95_ms": 2.56,
+        "latency_p99_ms": 2.94
       }
     },
     {
@@ -236,18 +252,20 @@
       "title": "Re-measured duplicate threshold",
       "change": "On title embeddings, colour and size variants start at cosine 0.92, so the threshold moved there.",
       "variant": "hybrid+dedup",
+      "model": "minilm",
       "embedded_text": "title",
       "settings": {
         "duplicate_threshold": 0.92
       },
-      "run_id": "ef102b556faa4760b034a9d2e38d8c8b",
+      "label": "v1.0",
+      "run_id": "0e7802d18ba2485394cf4f79c7c64006",
       "kpis": {
-        "good_match_top3": 100,
-        "dead_end_searches": 0,
-        "on_target_results": 82.8,
-        "requests_honoured": 97.3,
-        "unique_products": 9.97,
-        "p95_response_ms": 2.52
+        "good_match_top3_pct": 100,
+        "dead_end_searches_pct": 0,
+        "on_target_results_pct": 82.8,
+        "requests_honoured_pct": 97.3,
+        "unique_products_of_10": 9.97,
+        "p95_response_ms": 2.55
       },
       "engineering": {
         "precision_at_10": 0.828,
@@ -261,8 +279,9 @@
           "constrained": 0.831,
           "keyword": 1.0
         },
-        "latency_p50_ms": 2.12,
-        "latency_p95_ms": 2.52
+        "latency_p50_ms": 2.09,
+        "latency_p95_ms": 2.55,
+        "latency_p99_ms": 2.98
       }
     }
   ]

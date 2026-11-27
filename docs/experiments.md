@@ -28,7 +28,7 @@ Default 100.
 
 ## Duplicate threshold
 
-Cosine similarity above which a result is hidden. Default 0.92, set from how often pairs at each similarity are the same product (see the docstring of `ranking.collapse_duplicates`), not from this table.
+Cosine similarity above which a result is hidden. Default 0.92, set from how often pairs at each similarity are the same product (see `ranking.DuplicateFilter`), not from this table.
 
 | Setting | nDCG@10 | Distinct relevant@10 | Repeats per page |
 |---|---:|---:|---:|
@@ -39,7 +39,7 @@ Cosine similarity above which a result is hidden. Default 0.92, set from how oft
 
 ## What text to embed
 
-Title only (the default) versus title plus the first five bullet points. Embedding the longer text took 123 s. The keyword index uses title plus bullets in every row.
+Title only (the default) versus title plus the first five bullet points. Embedding the longer text took 122 s. The keyword index uses title plus bullets in every row.
 
 | Setting | nDCG@10 | Distinct relevant@10 | Repeats per page |
 |---|---:|---:|---:|

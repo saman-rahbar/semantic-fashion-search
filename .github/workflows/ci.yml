@@ -19,8 +19,8 @@ jobs:
         run: uv sync --extra dev --extra tracking
       - name: Lint and type-check
         run: |
-          uv run ruff check src tests scripts
-          uv run ruff format --check src tests scripts
+          uv run ruff check src tests scripts notebooks
+          uv run ruff format --check src tests scripts notebooks
           uv run mypy
       - name: Test
         run: uv run pytest --cov=fashion_search --cov-report=term-missing:skip-covered

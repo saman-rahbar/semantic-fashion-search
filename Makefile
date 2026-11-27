@@ -4,8 +4,8 @@ RUN := uv run
 help:  ## List the targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-12s %s\n", $$1, $$2}'
 
-install:  ## Create the virtual environment with dev and tracking extras
-	uv sync --extra dev --extra tracking
+install:  ## Create the virtual environment with every extra (dev, tracking, notebooks)
+	uv sync --extra dev --extra tracking --extra notebooks
 
 build:  ## Download the data and model, then build the index
 	$(RUN) fashion-search build
@@ -21,8 +21,8 @@ demo:  ## Run the three queries from the brief on the command line
 check: lint test  ## Lint, type-check and test
 
 lint:  ## ruff and mypy --strict
-	$(RUN) ruff check src tests scripts
-	$(RUN) ruff format --check src tests scripts
+	$(RUN) ruff check src tests scripts notebooks
+	$(RUN) ruff format --check src tests scripts notebooks
 	$(RUN) mypy
 
 test:  ## Run the test suite with coverage
@@ -39,6 +39,9 @@ track:  ## Log every pipeline version to MLflow and write docs/dashboard.html
 
 trial:  ## Compare embedding models against keyword search, e.g. make trial MODELS=minilm,bge-small
 	$(RUN) fashion-search track --models $(MODELS)
+
+notebooks:  ## Re-run both exploration notebooks and save their outputs
+	$(RUN) jupyter nbconvert --to notebook --execute --inplace notebooks/*.ipynb
 
 mlflow:  ## Browse tracked runs on http://127.0.0.1:5000
 	$(RUN) mlflow ui --backend-store-uri sqlite:///data/mlflow/mlflow.db --port 5000
@@ -58,4 +61,4 @@ docker-run:  ## Run the container, building the index into a volume on first sta
 clean:  ## Remove caches (keeps data/)
 	rm -rf .pytest_cache .mypy_cache .ruff_cache .coverage htmlcov dist build
 
-.PHONY: help install build serve demo check lint test evaluate experiments track trial mlflow benchmark diagrams docker docker-run clean
+.PHONY: help install build serve demo check lint test evaluate experiments track trial notebooks mlflow benchmark diagrams docker docker-run clean

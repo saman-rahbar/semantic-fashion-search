@@ -153,12 +153,12 @@ Walk the fused ranking; skip a product whose title embedding has cosine of 0.92 
 | 0.80 to 0.85 | 247 | 1 (0.4%) |
 | 0.85 to 0.90 | 91 | 5 (5%) |
 | 0.90 to 0.92 | 18 | 1 (6%) |
-| 0.92 to 0.94 | 8 | 5 (63%) |
-| 0.94 to 0.96 | 27 | 21 (78%) |
+| 0.92 to 0.94 | 8 | 4 (50%) |
+| 0.94 to 0.96 | 27 | 20 (74%) |
 | 0.96 to 0.98 | 32 | 26 (81%) |
 | 0.98 and above | 38 | 37 (97%) |
 
-"Same product" means the two titles share at least 80% of their words once bracketed details, sizes and numbers are removed. The 0.92 to 0.94 band is small, so the edge is approximate; the experiments show results barely move between 0.88 and 0.92.
+"Same product" is the evaluation's own `repeat_flags` check: the two titles share at least 80% of their words once bracketed details, sizes and numbers are removed. Across all pairs at 0.92 or above, 83% are the same product; below 0.92, 6% or fewer per band. The 0.92 to 0.94 band is small, so the edge is approximate, and the experiments show results barely move between 0.88 and 0.92. The table is reproduced in [notebooks/02_retrieval_experiments.ipynb](../notebooks/02_retrieval_experiments.ipynb).
 
 ### Explanations
 
