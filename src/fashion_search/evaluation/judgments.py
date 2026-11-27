@@ -12,7 +12,7 @@ import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 
-from fashion_search.models import Product
+from fashion_search.domain import Product
 
 
 def _rx(pattern: str) -> re.Pattern[str]:

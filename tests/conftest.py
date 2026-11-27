@@ -11,9 +11,10 @@ import numpy as np
 import pytest
 
 from fashion_search.catalog import document_text, embedding_text
+from fashion_search.domain import Audience, Product
 from fashion_search.embeddings import normalise_rows
-from fashion_search.models import Audience, Product
 from fashion_search.query_parser import RuleBasedParser
+from fashion_search.ranking import DuplicateFilter
 from fashion_search.retrievers import KeywordRetriever, SemanticRetriever
 from fashion_search.service import SearchService
 from fashion_search.text import tokenize
@@ -27,7 +28,7 @@ class HashingEncoder:
 
     dimensions = 64
 
-    def encode(self, texts: Sequence[str], progress: Callable[[int], None] | None = None) -> np.ndarray:
+    def encode_documents(self, texts: Sequence[str], progress: Callable[[int], None] | None = None) -> np.ndarray:
         matrix = np.zeros((len(texts), self.dimensions), dtype=np.float32)
         for row, text in enumerate(texts):
             for token in tokenize(text) or ["empty"]:
@@ -36,6 +37,9 @@ class HashingEncoder:
         if progress:
             progress(len(texts))
         return normalise_rows(matrix)
+
+    def encode_query(self, text: str) -> np.ndarray:
+        return self.encode_documents([text])[0]
 
 
 def make_product(
@@ -88,7 +92,7 @@ def encoder() -> HashingEncoder:
 
 @pytest.fixture
 def vectors(products: list[Product], encoder: HashingEncoder) -> np.ndarray:
-    return encoder.encode([embedding_text(p) for p in products])
+    return encoder.encode_documents([embedding_text(p) for p in products])
 
 
 @pytest.fixture
@@ -102,9 +106,8 @@ def service(products, keyword, vectors, encoder) -> SearchService:
         products,
         RuleBasedParser(),
         [keyword, SemanticRetriever(vectors, encoder)],
-        vectors=vectors,
+        stages=[DuplicateFilter(vectors)],
         candidates=20,
-        duplicate_threshold=0.95,
     )
 
 

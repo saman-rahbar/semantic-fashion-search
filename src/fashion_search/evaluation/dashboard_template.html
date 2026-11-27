@@ -117,7 +117,7 @@
 <div class="theme"><button id="theme" type="button" aria-label="Switch colour theme">Theme</button></div>
 <main>
   <header>
-    <h1>Search quality, version by version</h1>
+    <h1 id="heading">Search quality, version by version</h1>
     <p id="intro"></p>
     <div class="meta" id="meta"></div>
   </header>
@@ -183,9 +183,9 @@ function render() {
   const last = versions[versions.length - 1];
   const prov = DATA.provenance;
 
-  document.getElementById("intro").textContent =
-    `${versions.length} versions of the fashion search pipeline, scored on the same test searches. ` +
-    `Version ${first.version} is plain keyword search; version ${last.version} is what ships.`;
+  document.getElementById("heading").textContent = DATA.heading;
+  document.title = DATA.heading;
+  document.getElementById("intro").textContent = DATA.intro;
   const meta = document.getElementById("meta");
   [
     `${Number(prov.catalog_products).toLocaleString()} products`,
@@ -195,7 +195,7 @@ function render() {
   ].forEach((t) => meta.append(el("span", { class: "chip" }, t)));
 
   document.getElementById("now-lede").textContent =
-    `Version ${last.version} (${last.title}) compared with version ${first.version} (${first.title}).`;
+    `${last.label} (${last.title}) compared with ${first.label} (${first.title}).`;
 
   const tiles = document.getElementById("tiles");
   for (const kpi of DATA.kpis) {
@@ -231,13 +231,14 @@ function render() {
 
   const vt = document.getElementById("versions");
   const head = el("tr");
-  ["Version", "What changed", ...DATA.kpis.map((k) => k.label), "MLflow run"].forEach((h, i) =>
-    head.append(el("th", i >= 2 ? { class: "num" } : {}, h)),
+  ["Version", "Model", "What changed", ...DATA.kpis.map((k) => k.label), "MLflow run"].forEach((h, i) =>
+    head.append(el("th", i >= 3 ? { class: "num" } : {}, h)),
   );
   vt.append(head);
   for (const v of versions) {
     const tr = el("tr");
-    tr.append(el("td", {}, `${v.version} · ${v.title}`));
+    tr.append(el("td", {}, `${v.label} · ${v.title}`));
+    tr.append(el("td", {}, v.model));
     tr.append(el("td", {}, v.change));
     for (const kpi of DATA.kpis) tr.append(el("td", { class: "num" }, fmt(kpi, v.kpis[kpi.key]) + unitText(kpi)));
     const run = el("td", { class: "num" });
@@ -269,7 +270,7 @@ function render() {
   for (const v of versions) {
     const e = v.engineering;
     const tr = el("tr");
-    tr.append(el("td", {}, `${v.version} · ${v.variant}${v.embedded_text === "title+bullets" ? " (title + bullets)" : ""}`));
+    tr.append(el("td", {}, `${v.label} · ${v.variant} · ${v.model}${v.embedded_text === "title+bullets" ? " (title + bullets)" : ""}`));
     [e.ndcg_at_10, e.precision_at_10, e.distinct_precision_at_10, ...cats.map((c) => e.by_category[c])].forEach((x) =>
       tr.append(el("td", { class: "num" }, Number(x).toFixed(3))),
     );
@@ -323,13 +324,13 @@ function barChart(kpi, versions) {
     const d = `M${x},${y(0)} V${yTop + r} Q${x},${yTop} ${x + r},${yTop} H${x + barW - r} Q${x + barW},${yTop} ${x + barW},${yTop + r} V${y(0)} Z`;
     const hit = svgEl("rect", {
       x: left + band * i, y: top, width: band, height: H - top - bottom, class: "hit", tabindex: "0",
-      "aria-label": `Version ${v.version}, ${v.title}: ${fmt(kpi, value)}${unitText(kpi)}`,
+      "aria-label": `${v.label}, ${v.title}: ${fmt(kpi, value)}${unitText(kpi)}`,
     });
     const bar = svgEl("path", { d, class: i === versions.length - 1 ? "bar" : "bar earlier" });
     const show = () => {
       const rect = svg.getBoundingClientRect();
       const scale = rect.width / W;
-      tip.textContent = `v${v.version} ${v.title}: ${fmt(kpi, value)}${unitText(kpi)}`;
+      tip.textContent = `${v.label} ${v.title}: ${fmt(kpi, value)}${unitText(kpi)}`;
       tip.style.left = `${16 + cx * scale}px`;
       tip.style.top = `${box.querySelector("svg").offsetTop + yTop * scale}px`;
       tip.classList.add("on");
@@ -341,7 +342,7 @@ function barChart(kpi, versions) {
     hit.addEventListener("blur", hide);
     svg.append(hit, bar);
     const tick = svgEl("text", { x: cx, y: H - 6, "text-anchor": "middle" });
-    tick.textContent = `v${v.version}`;
+    tick.textContent = v.label.length > 9 ? `${v.label.slice(0, 8)}…` : v.label;
     svg.append(tick);
     if (i === 0 || i === versions.length - 1) {
       const lbl = svgEl("text", { x: cx, y: yTop - 5, "text-anchor": "middle", class: "value-label" });

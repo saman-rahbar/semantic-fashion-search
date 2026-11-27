@@ -2415,7 +2415,6 @@ wheels = [
 
 [[package]]
 name = "semantic-fashion-search"
-version = "1.0.0"
 source = { editable = "." }
 dependencies = [
     { name = "fastapi" },

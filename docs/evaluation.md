@@ -11,10 +11,10 @@ Default pipeline (`hybrid+dedup`) against the baseline (`keyword`): nDCG@10 goes
 | Variant | nDCG@10 | Precision@10 | Distinct relevant@10 | Constraints met | Repeats per page | p50 ms | p95 ms |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | `keyword` | 0.643 | 0.631 | 0.606 | 63% | 0.31 | 0.4 | 0.6 |
-| `keyword+parse` | 0.756 | 0.741 | 0.688 | 94% | 0.56 | 0.4 | 0.7 |
+| `keyword+parse` | 0.756 | 0.741 | 0.688 | 94% | 0.56 | 0.4 | 0.8 |
 | `semantic` | 0.848 | 0.834 | 0.738 | 96% | 1.09 | 1.9 | 2.2 |
-| `hybrid` | 0.871 | 0.856 | 0.791 | 97% | 0.69 | 2.0 | 2.5 |
-| `hybrid+dedup` | 0.849 | 0.828 | 0.825 | 97% | 0.03 | 2.1 | 2.6 |
+| `hybrid` | 0.871 | 0.856 | 0.791 | 97% | 0.69 | 2.1 | 2.5 |
+| `hybrid+dedup` | 0.849 | 0.828 | 0.825 | 97% | 0.03 | 2.1 | 2.7 |
 
 *Repeats per page* counts results whose title, after removing colour and size details, shares at least 80% of its words with a result ranked above them. *Distinct relevant@10* is Precision@10 with those repeats counted as misses: four colours of one jacket are one recommendation to a shopper. *Constraints met* is the share of returned products that satisfy the budget and audience in queries that state one. Latency is in-process search time over 20 passes of the query set on Darwin arm64, 16 cores, Python 3.12.15.
 

@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "semantic-fashion-search"
-version = "1.0.0"
+dynamic = ["version"]
 description = "Natural-language product search for a fashion catalog: keyword and embedding retrieval fused behind a small HTTP service."
 readme = "README.md"
 requires-python = ">=3.11,<3.14"
@@ -35,6 +35,9 @@ tracking = ["mlflow>=2.14"]
 
 [project.scripts]
 fashion-search = "fashion_search.cli:app"
+
+[tool.hatch.version]
+path = "src/fashion_search/__init__.py"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/fashion_search"]

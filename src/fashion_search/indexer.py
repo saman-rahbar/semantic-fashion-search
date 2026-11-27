@@ -1,7 +1,14 @@
-"""Preparation, run once: raw dump to a clean catalog, a keyword index and product embeddings."""
+"""Preparation, run once: raw dump to a clean catalog, a keyword index and product embeddings.
+
+The catalog and keyword index are shared. Embeddings are stored per model, so building
+with a second model adds its vectors next to the first instead of replacing them. If the
+catalog itself changes, every model's vectors are dropped, since their rows no longer
+line up with the products.
+"""
 
 from __future__ import annotations
 
+import hashlib
 import json
 import time
 from collections import Counter
@@ -9,6 +16,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 
@@ -17,12 +25,8 @@ from fashion_search.downloads import sha256_of
 from fashion_search.embeddings import Encoder
 from fashion_search.retrievers import KeywordRetriever
 
-PRODUCTS_FILE = "products.jsonl"
-VECTORS_FILE = "vectors.npy"
-KEYWORD_DIR = "keyword"
-MANIFEST_FILE = "manifest.json"
-
 Log = Callable[[str], None]
+Progress = Callable[[int, int], None]
 
 
 @dataclass(frozen=True)
@@ -31,22 +35,29 @@ class IndexPaths:
 
     @property
     def products(self) -> Path:
-        return self.root / PRODUCTS_FILE
-
-    @property
-    def vectors(self) -> Path:
-        return self.root / VECTORS_FILE
+        return self.root / "products.jsonl"
 
     @property
     def keyword(self) -> Path:
-        return self.root / KEYWORD_DIR
+        return self.root / "keyword"
 
     @property
     def manifest(self) -> Path:
-        return self.root / MANIFEST_FILE
+        return self.root / "manifest.json"
 
-    def exists(self) -> bool:
-        return self.manifest.exists() and self.products.exists() and self.vectors.exists()
+    def vectors(self, model: str) -> Path:
+        return self.root / "vectors" / f"{model}.npy"
+
+    def read_manifest(self) -> dict[str, Any]:
+        if not self.manifest.exists():
+            return {}
+        manifest: dict[str, Any] = json.loads(self.manifest.read_text(encoding="utf-8"))
+        return manifest
+
+    def has_model(self, model: str) -> bool:
+        return (
+            self.products.exists() and self.vectors(model).exists() and model in self.read_manifest().get("models", {})
+        )
 
 
 def build_index(
@@ -54,11 +65,12 @@ def build_index(
     encoder: Encoder,
     out: Path,
     *,
+    model: str,
     scope: str = "priced",
     log: Log = print,
-    progress: Callable[[int, int], None] | None = None,
-) -> dict[str, object]:
-    """Build every artifact the service needs and write a manifest describing them."""
+    progress: Progress | None = None,
+) -> dict[str, Any]:
+    """Build the catalog, keyword index and this model's embeddings, and record them in the manifest."""
     if scope not in {"priced", "all"}:
         raise ValueError(f"scope must be 'priced' or 'all', got {scope!r}")
     paths = IndexPaths(out)
@@ -68,28 +80,46 @@ def build_index(
     products = build_catalog(read_records(dataset), require_price=scope == "priced")
     save_products(products, paths.products)
     log(f"Kept {len(products):,} products ({scope} scope)")
+    manifest = _manifest_for_catalog(paths, dataset, scope, products_count=len(products), log=log)
+    manifest["audiences"] = dict(Counter(p.audience.value for p in products).most_common())
 
     log("Building the keyword index")
     KeywordRetriever.build([document_text(p) for p in products]).save(paths.keyword)
 
-    log("Embedding product titles")
+    log(f"Embedding product titles with {model}")
     titles = [embedding_text(p) for p in products]
-    vectors = encoder.encode(titles, progress=(lambda n: progress(n, len(titles))) if progress else None)
-    np.save(paths.vectors, vectors)
+    report = (lambda done: progress(done, len(titles))) if progress else None
+    vectors = encoder.encode_documents(titles, progress=report)
+    paths.vectors(model).parent.mkdir(parents=True, exist_ok=True)
+    np.save(paths.vectors(model), vectors)
 
-    manifest: dict[str, object] = {
+    manifest["models"][model] = {
+        "dimensions": int(vectors.shape[1]),
+        "embedded_text": "title",
         "built_at": datetime.now(UTC).isoformat(timespec="seconds"),
-        "dataset": {"file": dataset.name, "sha256": sha256_of(dataset)},
-        "model": {
-            "name": "sentence-transformers/all-MiniLM-L6-v2",
-            "dimensions": int(vectors.shape[1]),
-            "embedded_text": "title",
-        },
-        "scope": scope,
-        "products": len(products),
-        "audiences": dict(Counter(p.audience.value for p in products).most_common()),
         "build_seconds": round(time.perf_counter() - started, 1),
     }
     paths.manifest.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
-    log(f"Done in {manifest['build_seconds']} s")
+    log(f"Done in {manifest['models'][model]['build_seconds']} s")
     return manifest
+
+
+def _manifest_for_catalog(
+    paths: IndexPaths, dataset: Path, scope: str, *, products_count: int, log: Log
+) -> dict[str, Any]:
+    """Keep the previous manifest's models if the catalog is unchanged, otherwise start afresh."""
+    catalog_sha256 = hashlib.sha256(paths.products.read_bytes()).hexdigest()
+    previous = paths.read_manifest()
+    if previous.get("catalog_sha256") == catalog_sha256:
+        return previous
+    if previous.get("models"):
+        log("The catalog changed, so vectors built for other models were removed")
+        for name in previous["models"]:
+            paths.vectors(name).unlink(missing_ok=True)
+    return {
+        "dataset": {"file": dataset.name, "sha256": sha256_of(dataset)},
+        "scope": scope,
+        "products": products_count,
+        "catalog_sha256": catalog_sha256,
+        "models": {},
+    }

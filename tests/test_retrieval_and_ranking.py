@@ -1,9 +1,9 @@
 import numpy as np
 import pytest
 
+from fashion_search.domain import Audience, Filters
 from fashion_search.filters import CatalogFilter
-from fashion_search.models import Audience, Filters
-from fashion_search.ranking import collapse_duplicates, reciprocal_rank_fusion
+from fashion_search.ranking import DuplicateFilter, reciprocal_rank_fusion
 from fashion_search.retrievers import KeywordRetriever, Ranked, SemanticRetriever, top_k
 
 
@@ -78,14 +78,14 @@ def test_rrf_of_nothing_is_empty():
 def test_collapse_skips_near_identical_items_and_keeps_order():
     vectors = np.array([[1, 0], [0.999, 0.0447], [0, 1], [0.6, 0.8]], dtype=np.float32)
     vectors /= np.linalg.norm(vectors, axis=1, keepdims=True)
-    kept = collapse_duplicates(ranked(0, 1, 2, 3), vectors, limit=3, threshold=0.95)
+    kept = DuplicateFilter(vectors, threshold=0.95).apply(ranked(0, 1, 2, 3), limit=3)
     assert kept.ids.tolist() == [0, 2, 3]
 
 
 def test_collapse_respects_limit_and_empty_input():
     vectors = np.eye(4, dtype=np.float32)
-    assert collapse_duplicates(ranked(0, 1, 2, 3), vectors, limit=2).ids.tolist() == [0, 1]
-    assert len(collapse_duplicates(Ranked.empty(), vectors, limit=2)) == 0
+    assert DuplicateFilter(vectors).apply(ranked(0, 1, 2, 3), limit=2).ids.tolist() == [0, 1]
+    assert len(DuplicateFilter(vectors).apply(Ranked.empty(), limit=2)) == 0
 
 
 # --- Filters ------------------------------------------------------------------------------

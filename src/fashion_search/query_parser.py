@@ -19,7 +19,7 @@ from __future__ import annotations
 import re
 from typing import Protocol
 
-from fashion_search.models import CHILD_AUDIENCES, Audience, Filters, ParsedQuery
+from fashion_search.domain import CHILD_AUDIENCES, Audience, Filters, ParsedQuery
 
 
 class QueryParser(Protocol):
@@ -33,41 +33,92 @@ class PassthroughParser:
         return ParsedQuery(raw=query, text=query.strip())
 
 
-# A money amount. The look-aheads stop "under 5 years" or "up to 10 lbs" reading as prices.
-_AMOUNT = (
-    r"(\d+(?:\.\d{1,2})?)(?![\d.])"
-    r"(?!\s*-?\s*(?:years?|yrs?|yo\b|months?|mos?\b|weeks?|days?|hours?|lbs?\b|pounds|kg\b|"
-    r"inch|in\b|cm\b|ft\b|feet|%|x\b|pack|pcs|pieces))"
-)
-_MONEY = rf"\$?\s*{_AMOUNT}\s*(?:dollars|bucks|usd)?"
-_DOLLARS = rf"\$\s*{_AMOUNT}\s*(?:dollars|bucks|usd)?"
+class RuleBasedParser:
+    """Deterministic constraint extraction with regular expressions.
 
-_PRICE_RULES: tuple[tuple[re.Pattern[str], str], ...] = (
-    (re.compile(rf"\bbetween\s+{_MONEY}\s*(?:and|-|to)\s*{_MONEY}", re.I), "range"),
-    (re.compile(rf"{_DOLLARS}\s*(?:-|to)\s*{_MONEY}", re.I), "range"),
-    (
-        re.compile(
-            rf"(?:\b(?:under|below|less than|cheaper than|no more than|not more than|up to|"
-            rf"at most|max(?:imum)?)|<=?)\s*{_MONEY}",
-            re.I,
-        ),
-        "max",
-    ),
-    (re.compile(rf"{_DOLLARS}\s+or\s+(?:less|under|below)", re.I), "max"),
-    (
-        re.compile(rf"(?:\b(?:over|above|more than|at least|min(?:imum)?)|>=?)\s*{_DOLLARS}", re.I),
-        "min",
-    ),
-    (re.compile(rf"{_DOLLARS}\s*(?:or more|and up|\+)", re.I), "min"),
-    (re.compile(rf"\b(?:around|about|roughly)\s+{_DOLLARS}", re.I), "around"),
+    Chosen over an LLM call for this prototype: it adds well under a millisecond, gives
+    the same answer every time, and covers every constraint type in the brief. The
+    ``QueryParser`` protocol lets an LLM-backed parser replace it without other changes.
+    """
+
+    def parse(self, query: str) -> ParsedQuery:
+        min_price, max_price, text = _read_price(query)
+        audiences, audience_label, text = _read_audience(text)
+        notes = [note for note in (_price_note(min_price, max_price), audience_label) if note]
+        text = re.sub(r"\s+", " ", re.sub(r"[?!.,;:]+(?=\s|$)", " ", text)).strip()
+        return ParsedQuery(
+            raw=query,
+            text=text or query.strip(),
+            filters=Filters(min_price=min_price, max_price=max_price, audiences=audiences),
+            notes=tuple(notes),
+        )
+
+
+# --- Budget -------------------------------------------------------------------------------
+
+# Words after a number that mean it is not money: "under 5 years", "up to 10 lbs".
+_NOT_MONEY = (
+    r"years?|yrs?|yo\b|months?|mos?\b|weeks?|days?|hours?"  # ages and times
+    r"|lbs?\b|pounds|kg\b|inch|in\b|cm\b|ft\b|feet|%|x\b|pack|pcs|pieces"  # weights, sizes, counts
+)
+_AMOUNT = rf"(\d+(?:\.\d{{1,2}})?)(?![\d.])(?!\s*-?\s*(?:{_NOT_MONEY}))"
+_MONEY = rf"\$?\s*{_AMOUNT}\s*(?:dollars|bucks|usd)?"  # "$40", "40", "40 dollars"
+_DOLLARS = rf"\$\s*{_AMOUNT}\s*(?:dollars|bucks|usd)?"  # needs the "$" sign
+_CEILING = r"under|below|less than|cheaper than|no more than|not more than|up to|at most|max(?:imum)?"
+_FLOOR = r"over|above|more than|at least|min(?:imum)?"
+
+# Tried in order; the first match wins.
+_PRICE_RULES = tuple(
+    (kind, re.compile(pattern, re.I))
+    for kind, pattern in (
+        ("range", rf"\bbetween\s+{_MONEY}\s*(?:and|-|to)\s*{_MONEY}"),  # between $20 and $40
+        ("range", rf"{_DOLLARS}\s*(?:-|to)\s*{_MONEY}"),  # $20-$40, $20 to 40
+        ("max", rf"(?:\b(?:{_CEILING})|<=?)\s*{_MONEY}"),  # under $40, under 40
+        ("max", rf"{_DOLLARS}\s+or\s+(?:less|under|below)"),  # $40 or less
+        ("min", rf"(?:\b(?:{_FLOOR})|>=?)\s*{_DOLLARS}"),  # over $100; "women over 50" stays an age
+        ("min", rf"{_DOLLARS}\s*(?:or more|and up|\+)"),  # $100 and up
+        ("around", rf"\b(?:around|about|roughly)\s+{_DOLLARS}"),  # around $50, read as $40 to $60
+    )
 )
 
-_AGE = re.compile(
-    r"\b(?:aged?\s+(\d{1,2})|(\d{1,2})\s*-?\s*(?:years?|yrs?|yo)(?:\s*-?\s*olds?)?)\b",
-    re.I,
-)
 
-# (pattern, stage, gender). Stage restricts; gender only excludes the other gender.
+def _read_price(text: str) -> tuple[float | None, float | None, str]:
+    """The price range a query asks for, and the query with that phrase removed."""
+    for kind, pattern in _PRICE_RULES:
+        match = pattern.search(text)
+        if match:
+            amounts = [float(group) for group in match.groups() if group is not None]
+            low, high = _price_bounds(kind, amounts)
+            return low, high, f"{text[: match.start()]} {text[match.end() :]}".strip()
+    return None, None, text
+
+
+def _price_bounds(kind: str, amounts: list[float]) -> tuple[float | None, float | None]:
+    if kind == "range":
+        low, high = sorted(amounts[:2])
+        return low, high
+    if kind == "max":
+        return None, amounts[0]
+    if kind == "min":
+        return amounts[0], None
+    return round(amounts[0] * 0.8, 2), round(amounts[0] * 1.2, 2)
+
+
+def _price_note(low: float | None, high: float | None) -> str | None:
+    if low is not None and high is not None:
+        return f"${low:g} to ${high:g}"
+    if high is not None:
+        return f"under ${high:g}"
+    if low is not None:
+        return f"over ${low:g}"
+    return None
+
+
+# --- Audience -----------------------------------------------------------------------------
+
+_AGE = re.compile(r"\b(?:aged?\s+(\d{1,2})|(\d{1,2})\s*-?\s*(?:years?|yrs?|yo)(?:\s*-?\s*olds?)?)\b", re.I)
+
+# (words, life stage, gender). A stage restricts; a gender only excludes the other gender.
 _AUDIENCE_WORDS: tuple[tuple[re.Pattern[str], str | None, str | None], ...] = (
     (re.compile(r"\b(?:babies|baby|infants?|newborns?)\b", re.I), "baby", None),
     (re.compile(r"\btoddlers?\b", re.I), "toddler", None),
@@ -80,7 +131,7 @@ _AUDIENCE_WORDS: tuple[tuple[re.Pattern[str], str | None, str | None], ...] = (
     (re.compile(r"\b(?:son|nephew|he|him)\b", re.I), None, "male"),
 )
 
-_CHILD_STAGES = ("baby", "toddler", "child")
+_CHILD_STAGES = ("baby", "toddler", "child")  # youngest first
 _STAGE_AUDIENCES = {
     "baby": frozenset({Audience.BABY}),
     "toddler": frozenset({Audience.BABY, Audience.KIDS, Audience.GIRLS, Audience.BOYS}),
@@ -94,86 +145,47 @@ _GENDER_EXCLUDES = {
 _STAGE_WORDS = {"baby": "baby", "toddler": "toddler", "child": "kids"}
 
 
-class RuleBasedParser:
-    """Deterministic constraint extraction with regular expressions.
-
-    Chosen over an LLM call for this prototype: it adds well under a millisecond, gives
-    the same answer every time, and covers every constraint type in the brief. The
-    ``QueryParser`` protocol lets an LLM-backed parser replace it without other changes.
-    """
-
-    def parse(self, query: str) -> ParsedQuery:
-        min_price, max_price, text = self._price(query)
-        audiences, label, text = self._audience(text)
-
-        notes: list[str] = []
-        if min_price is not None and max_price is not None:
-            notes.append(f"${min_price:g} to ${max_price:g}")
-        elif max_price is not None:
-            notes.append(f"under ${max_price:g}")
-        elif min_price is not None:
-            notes.append(f"over ${min_price:g}")
-        if label:
-            notes.append(f"for {label}")
-
-        text = re.sub(r"\s+", " ", re.sub(r"[?!.,;:]+(?=\s|$)", " ", text)).strip()
-        return ParsedQuery(
-            raw=query,
-            text=text or query.strip(),
-            filters=Filters(min_price=min_price, max_price=max_price, audiences=audiences),
-            notes=tuple(notes),
-        )
-
-    @staticmethod
-    def _price(text: str) -> tuple[float | None, float | None, str]:
-        for pattern, kind in _PRICE_RULES:
-            match = pattern.search(text)
-            if not match:
-                continue
-            numbers = [float(g) for g in match.groups() if g is not None]
-            remaining = f"{text[: match.start()]} {text[match.end() :]}".strip()
-            if kind == "range":
-                low, high = sorted(numbers[:2])
-                return low, high, remaining
-            if kind == "max":
-                return None, numbers[0], remaining
-            if kind == "min":
-                return numbers[0], None, remaining
-            return round(numbers[0] * 0.8, 2), round(numbers[0] * 1.2, 2), remaining
+def _read_audience(text: str) -> tuple[frozenset[Audience] | None, str | None, str]:
+    """Which audiences a query allows, a label such as "for kids", and the rewritten query."""
+    age_stage, text = _read_age(text)
+    word_stages, genders = _audience_words(text)
+    stage = age_stage or _resolve_stage(word_stages)
+    gender = genders.pop() if len(genders) == 1 else None
+    if stage is None and gender is None:
         return None, None, text
+    return _allowed_audiences(stage, gender), f"for {_label(stage, gender)}", text
 
-    @staticmethod
-    def _audience(text: str) -> tuple[frozenset[Audience] | None, str | None, str]:
-        age_stage: str | None = None
-        age_match = _AGE.search(text)
-        if age_match:
-            age = int(next(g for g in age_match.groups() if g is not None))
-            age_stage = "baby" if age < 2 else "toddler" if age < 4 else "child" if age < 13 else None
-            if age >= 18:
-                age_stage = "adult"
-            word = _STAGE_WORDS.get(age_stage or "", "")
-            text = f"{text[: age_match.start()]}{word}{text[age_match.end() :]}"
 
-        word_stages: set[str] = set()
-        genders: set[str] = set()
-        for pattern, stage, gender in _AUDIENCE_WORDS:
-            if pattern.search(text):
-                if stage:
-                    word_stages.add(stage)
-                if gender:
-                    genders.add(gender)
+def _read_age(text: str) -> tuple[str | None, str]:
+    """'a 6-year-old' gives the stage 'child', and the phrase becomes the word 'kids'."""
+    match = _AGE.search(text)
+    if not match:
+        return None, text
+    stage = _stage_for_age(int(next(g for g in match.groups() if g is not None)))
+    word = _STAGE_WORDS.get(stage or "", "")
+    return stage, f"{text[: match.start()]}{word}{text[match.end() :]}"
 
-        stage = age_stage or _resolve_stage(word_stages)
-        gender = genders.pop() if len(genders) == 1 else None
-        if stage is None and gender is None:
-            return None, None, text
 
-        allowed = set(_STAGE_AUDIENCES.get(stage or "", frozenset(Audience)))
-        if stage not in _CHILD_STAGES:
-            allowed.add(Audience.UNKNOWN)
-        if gender:
-            allowed -= _GENDER_EXCLUDES[gender]
-        return frozenset(allowed), _label(stage, gender), text
+def _stage_for_age(age: int) -> str | None:
+    if age < 2:
+        return "baby"
+    if age < 4:
+        return "toddler"
+    if age < 13:
+        return "child"
+    if age >= 18:
+        return "adult"
+    return None  # teenagers wear both children's and adult sizes
+
+
+def _audience_words(text: str) -> tuple[set[str], set[str]]:
+    stages: set[str] = set()
+    genders: set[str] = set()
+    for pattern, stage, gender in _AUDIENCE_WORDS:
+        if pattern.search(text):
+            stages.update([stage] if stage else [])
+            genders.update([gender] if gender else [])
+    return stages, genders
 
 
 def _resolve_stage(stages: set[str]) -> str | None:
@@ -184,6 +196,15 @@ def _resolve_stage(stages: set[str]) -> str | None:
     if children:
         return children[0]
     return "adult" if "adult" in stages else None
+
+
+def _allowed_audiences(stage: str | None, gender: str | None) -> frozenset[Audience]:
+    allowed = set(_STAGE_AUDIENCES.get(stage or "", frozenset(Audience)))
+    if stage not in _CHILD_STAGES:
+        allowed.add(Audience.UNKNOWN)  # most adult listings never say who they are for
+    if gender:
+        allowed -= _GENDER_EXCLUDES[gender]
+    return frozenset(allowed)
 
 
 def _label(stage: str | None, gender: str | None) -> str:

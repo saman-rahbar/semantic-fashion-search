@@ -6,15 +6,16 @@ This document goes one level below the README: the components and their interfac
 
 ![Components and interfaces](diagrams/components.png)
 
-The pipeline in `service.py` depends on three protocols, each with one method:
+The pipeline in `service.py` depends on four small interfaces:
 
-| Protocol | Method | Implementations |
+| Interface | Methods | Implementations |
 |---|---|---|
 | `QueryParser` | `parse(query) → ParsedQuery` | `RuleBasedParser`, `PassthroughParser` (the baseline) |
 | `Retriever` | `retrieve(text, k, allowed) → Ranked` | `KeywordRetriever` (BM25), `SemanticRetriever` (cosine) |
-| `Encoder` | `encode(texts) → unit vectors` | `OnnxEncoder`, and a hashing encoder in the tests |
+| `ResultStage` | `apply(ranked, limit) → Ranked` | `DuplicateFilter` |
+| `Encoder` | `encode_documents(texts)`, `encode_query(text)` | `OnnxEncoder`, and a hashing encoder in the tests |
 
-`container.py` is the only module that chooses concrete classes. It loads the index once and builds a `SearchService` per named variant. The keyword baseline and the shipped system differ only in that wiring, which is why the evaluation compares like with like.
+`container.py` is the only module that chooses concrete classes. A pipeline variant there is a four-field description (which retrievers, whether to read constraints, whether to drop repeats), and the embedding model is a setting resolved through `model_registry.py`. It loads the index once and builds a `SearchService` per variant. The keyword baseline and the shipped system differ only in that wiring, which is why the evaluation compares like with like.
 
 ```mermaid
 classDiagram
@@ -29,13 +30,20 @@ classDiagram
         <<protocol>>
         +retrieve(text, k, allowed) Ranked
     }
+    class ResultStage {
+        <<protocol>>
+        +apply(ranked, limit) Ranked
+    }
     class Encoder {
         <<protocol>>
-        +encode(texts) ndarray
+        +encode_documents(texts) ndarray
+        +encode_query(text) ndarray
     }
     SearchService --> QueryParser
     SearchService --> "1..n" Retriever
+    SearchService --> "0..n" ResultStage
     SearchService --> CatalogFilter
+    ResultStage <|.. DuplicateFilter
     QueryParser <|.. RuleBasedParser
     QueryParser <|.. PassthroughParser
     Retriever <|.. KeywordRetriever
@@ -64,7 +72,7 @@ sequenceDiagram
     A->>E: retrieve(text, 100, mask)
     K-->>A: up to 100 rows with BM25 scores
     E-->>A: up to 100 rows with cosine scores
-    A->>R: reciprocal_rank_fusion, then collapse_duplicates
+    A->>R: reciprocal_rank_fusion, then DuplicateFilter
     R-->>A: 10 rows
     A-->>S: JSON: interpretation, results, why each one
 ```
@@ -136,7 +144,7 @@ $$
 
 Only ranks are used, so BM25's unbounded scores and cosine similarities never need a common scale. k = 60 comes from Cormack, Clarke and Büttcher (SIGIR 2009). Results are flat for k from 30 to 120 and for 100 or more candidates per retriever.
 
-### Collapsing colour and size variants (`ranking.collapse_duplicates`)
+### Collapsing colour and size variants (`ranking.DuplicateFilter`)
 
 Walk the fused ranking; skip a product whose title embedding has cosine of 0.92 or more with any product already kept; stop at the page size. The threshold comes from the top 30 results of every evaluation query, comparing embedding similarity with whether two titles are the same once colour and size words are removed:
 
@@ -160,11 +168,13 @@ Each hit carries its rank in each retriever's list and the query words (after st
 
 `fashion-search build` runs [indexer.py](../src/fashion_search/indexer.py):
 
-1. Download the dataset and model unless present, and refuse either if its SHA-256 differs from the pinned value.
+1. Check the chosen model (downloading it if it comes from a URL), then the dataset; refuse either if its SHA-256 differs from the pinned value.
 2. Stream the gzipped JSON lines, clean them (rules and counts in [data.md](data.md)) and write `products.jsonl`.
 3. Compute BM25 weights over title plus bullets and save the sparse matrix and vocabulary.
-4. Embed every title and save `vectors.npy` (49,337 × 384 float32, 76 MB).
-5. Write `manifest.json` with the dataset checksum, model, scope, product and audience counts, and build time.
+4. Embed every title and save `vectors/<model>.npy` (49,337 × 384 float32, 76 MB for MiniLM).
+5. Update `manifest.json`: dataset checksum, catalog checksum, scope, product and audience counts, and an entry per model with its build time.
+
+Building with a second model adds its vectors beside the first. If the catalog itself changes, the vectors of every other model are deleted, since their rows would no longer match the products.
 
 On an M4 Max the build takes about 70 seconds, nearly all of it embedding.
 
@@ -174,14 +184,27 @@ Every setting has a working default and an environment variable:
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `FASHION_SEARCH_HOME` | `data` | where raw data, model, index and MLflow runs live |
+| `FASHION_SEARCH_HOME` | `data` | where raw data, models, index and MLflow runs live |
+| `FASHION_SEARCH_MODEL` | `minilm` | which embedding model to search with |
+| `FASHION_SEARCH_MODELS_FILE` | `models.toml` | where extra models are registered |
 | `FASHION_SEARCH_CATALOG_SCOPE` | `priced` | `priced` or `all` listings |
 | `FASHION_SEARCH_CANDIDATES` | `100` | rows taken from each retriever before fusion |
 | `FASHION_SEARCH_RRF_K` | `60` | fusion constant |
 | `FASHION_SEARCH_DUPLICATE_THRESHOLD` | `0.92` | cosine at which a result counts as a variant |
 | `FASHION_SEARCH_DATASET_URL`, `..._SHA256` | McAuley Lab URL | dataset source and checksum |
-| `FASHION_SEARCH_MODEL_URL`, `..._SHA256` | Chroma's ONNX export | model archive and checksum |
 | `MLFLOW_TRACKING_URI` | `sqlite:///data/mlflow/mlflow.db` | where `track` logs runs |
+
+## Extending it
+
+| To add | Write | Register |
+|---|---|---|
+| An embedding model exported to ONNX | nothing | an entry in `models.toml` (`url` and `sha256`, or `path`; `pooling`; any prefixes), then `fashion-search build --model <name>` |
+| A model run some other way (PyTorch, a hosted API) | a class with `encode_documents` and `encode_query` | one line in `embeddings.ENCODERS`, and `kind = "<name>"` in its `models.toml` entry |
+| A retriever, such as a vector database | a class with `name` and `retrieve` | one branch in `Artifacts.retriever` and a `Variant` that lists it |
+| A step after ranking, such as a reranker or a review-count boost | a class with `apply` | a flag on `Variant` and one line in `build_service` |
+| A different query reader, such as an LLM with a rule fallback | a class with `parse` | the parser choice in `build_service` |
+
+Every addition is then measured the same way: add a version to `eval/versions.toml` (or run `make trial MODELS=...` for models) and compare it with the baseline in MLflow and on the dashboard.
 
 ## Running it in production
 

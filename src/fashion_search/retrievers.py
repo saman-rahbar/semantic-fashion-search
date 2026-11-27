@@ -34,6 +34,9 @@ class Ranked:
     def __len__(self) -> int:
         return len(self.ids)
 
+    def head(self, n: int) -> Ranked:
+        return Ranked(self.ids[:n], self.scores[:n])
+
 
 class Retriever(Protocol):
     name: str
@@ -114,9 +117,8 @@ class KeywordRetriever:
 class SemanticRetriever:
     """Exact cosine similarity between the query embedding and every product embedding.
 
-    A brute-force matrix product over 50,000 x 384 floats takes about 3 ms, which is
-    faster than building and querying an approximate index at this size, and filtering
-    stays exact.
+    One matrix product over 49,337 x 384 floats takes about 0.7 ms. At this size that is
+    faster than an approximate index, and filtering stays exact.
     """
 
     name = "semantic"
@@ -126,5 +128,4 @@ class SemanticRetriever:
         self._encoder = encoder
 
     def retrieve(self, text: str, k: int, allowed: np.ndarray | None = None) -> Ranked:
-        query = self._encoder.encode([text])[0]
-        return top_k(self.vectors @ query, k, allowed)
+        return top_k(self.vectors @ self._encoder.encode_query(text), k, allowed)

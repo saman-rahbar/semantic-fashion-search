@@ -1,6 +1,6 @@
 import pytest
 
-from fashion_search.models import CHILD_AUDIENCES
+from fashion_search.domain import CHILD_AUDIENCES
 from fashion_search.query_parser import PassthroughParser
 from fashion_search.service import SearchService
 

@@ -24,7 +24,7 @@
 
   <rect width="1680" height="1020" fill="#ffffff"/>
   <text x="40" y="52" class="title">Inside the service: small interfaces, one place that wires them</text>
-  <text x="40" y="80" class="subtitle">The search pipeline only knows three one-method interfaces. Swapping BM25, the embedding model or the parser means a new class and one line in the composition root.</text>
+  <text x="40" y="80" class="subtitle">The search pipeline only knows four small interfaces. Swapping BM25, the embedding model, the parser or a ranking step means a new class and one line in the composition root.</text>
 
   <!-- Callers -->
   <text x="40" y="128" class="label" fill="#9a5b12">CALLERS</text>
@@ -71,7 +71,7 @@
   <text x="448" y="394" class="k">2</text><text x="468" y="394" class="t">CatalogFilter.mask(filters) → allowed rows</text>
   <text x="448" y="420" class="k">3</text><text x="468" y="420" class="t">each retriever.retrieve(text, 100, allowed)</text>
   <text x="448" y="446" class="k">4</text><text x="468" y="446" class="t">reciprocal_rank_fusion(rankings, k = 60)</text>
-  <text x="448" y="472" class="k">5</text><text x="468" y="472" class="t">collapse_duplicates(fused, threshold = 0.92)</text>
+  <text x="448" y="472" class="k">5</text><text x="468" y="472" class="t">each stage.apply(ranked): DuplicateFilter at 0.92</text>
   <text x="448" y="498" class="k">6</text><text x="468" y="498" class="t">explain each hit: ranks and matched words</text>
   <text x="448" y="534" class="t">No I/O, no globals, no knowledge of which</text>
   <text x="448" y="552" class="t">retrievers exist. 100% line coverage in tests.</text>
@@ -88,8 +88,8 @@
   <text x="926" y="462" class="t">retrievers.py</text>
   <rect x="910" y="500" width="300" height="84" rx="10" class="proto"/>
   <text x="926" y="526" class="h">Encoder</text>
-  <text x="926" y="550" class="m">encode(texts) → unit vectors</text>
-  <text x="926" y="570" class="t">embeddings.py</text>
+  <text x="926" y="550" class="m">encode_documents · encode_query</text>
+  <text x="926" y="570" class="t">embeddings.py · models.toml</text>
 
   <!-- Implementations -->
   <text x="1270" y="270" class="label" fill="#5f6672">IMPLEMENTATIONS</text>
@@ -102,9 +102,9 @@
   <text x="1286" y="440" class="t">BM25 over a sparse weight matrix;</text>
   <text x="1286" y="458" class="t">exact cosine over a dense matrix</text>
   <rect x="1270" y="500" width="370" height="84" rx="10" class="box"/>
-  <text x="1286" y="526" class="h">OnnxEncoder · HashingEncoder (tests)</text>
+  <text x="1286" y="526" class="h">OnnxEncoder · any model in models.toml</text>
   <text x="1286" y="548" class="t">MiniLM-L6 with mean pooling on CPU;</text>
-  <text x="1286" y="566" class="t">a 64-bucket stand-in keeps tests offline</text>
+  <text x="1286" y="566" class="t">tests use a 64-bucket stand-in, offline</text>
 
   <!-- arrows -->
   <path d="M190,220 C190,250 270,250 270,276" class="flow" marker-end="url(#arrow)"/>
@@ -123,7 +123,7 @@
   <text x="1222" y="378" class="edge">implements</text>
 
   <!-- Domain -->
-  <text x="40" y="636" class="label" fill="#5f6672">DATA TYPES · models.py, frozen dataclasses</text>
+  <text x="40" y="636" class="label" fill="#5f6672">DATA TYPES · domain.py, frozen dataclasses</text>
   <rect x="40" y="650" width="300" height="70" rx="10" class="box"/>
   <text x="56" y="676" class="h">Product</text>
   <text x="56" y="698" class="t">id, title, price, rating, audience, image</text>
@@ -146,11 +146,11 @@
   <text x="64" y="822" class="k">Single responsibility</text>
   <text x="300" y="822" class="t">One module per job: catalog cleaning, parsing, retrieval, ranking, filtering, HTTP, CLI, evaluation. Each fits on a screen or two.</text>
   <text x="64" y="856" class="k">Open / closed</text>
-  <text x="300" y="856" class="t">A new retriever (a cross-encoder, a vector database) is a new class plus one entry in VARIANTS. SearchService does not change.</text>
+  <text x="300" y="856" class="t">A new model is an entry in models.toml; a new retriever or reranker is a class plus one line in container.py. SearchService does not change.</text>
   <text x="64" y="890" class="k">Liskov substitution</text>
   <text x="300" y="890" class="t">Every Retriever returns the same Ranked shape and honours the same mask, so fusion treats BM25 and embeddings identically.</text>
   <text x="64" y="924" class="k">Interface segregation</text>
-  <text x="300" y="924" class="t">Three protocols with one method each. The service never sees save(), load() or model details it does not use.</text>
+  <text x="300" y="924" class="t">Four small protocols. The service never sees save(), load(), model files or anything else it does not use.</text>
   <text x="64" y="958" class="k">Dependency inversion</text>
   <text x="300" y="958" class="t">SearchService, the index builder and the loader take their collaborators as arguments; only container.py and cli.py name concrete classes.</text>
 </svg>

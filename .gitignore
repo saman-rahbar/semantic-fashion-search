@@ -19,3 +19,11 @@ htmlcov/
 .idea/
 .vscode/
 .claude/
+
+# Personal notes never belong in the repository
+*WALKTHROUGH*.md
+*walkthrough*.md
+notes/
+*.private.md
+*.pdf
+!docs/diagrams/*.pdf

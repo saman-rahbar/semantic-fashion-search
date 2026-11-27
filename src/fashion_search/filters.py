@@ -11,7 +11,7 @@ from collections.abc import Sequence
 
 import numpy as np
 
-from fashion_search.models import Audience, Filters, Product
+from fashion_search.domain import Audience, Filters, Product
 
 _AUDIENCE_CODES = {audience: code for code, audience in enumerate(Audience)}
 

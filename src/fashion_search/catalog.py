@@ -17,7 +17,7 @@ from collections.abc import Iterable, Iterator, Mapping
 from pathlib import Path
 from typing import Any
 
-from fashion_search.models import Audience, Product
+from fashion_search.domain import Audience, Product
 
 MIN_PRICE = 1.0
 MAX_FEATURES = 5
@@ -84,28 +84,18 @@ def embedding_text(product: Product) -> str:
 
 # --- Audience ---------------------------------------------------------------------------
 
-_DEPARTMENTS = {
-    "womens": Audience.WOMEN,
-    "women": Audience.WOMEN,
-    "female": Audience.WOMEN,
-    "mens": Audience.MEN,
-    "men": Audience.MEN,
-    "male": Audience.MEN,
-    "girls": Audience.GIRLS,
-    "boys": Audience.BOYS,
-    "baby girls": Audience.BABY,
-    "baby boys": Audience.BABY,
-    "unisex baby": Audience.BABY,
-    "baby": Audience.BABY,
-    "unisex child": Audience.KIDS,
-    "unisex kids": Audience.KIDS,
-    "kids": Audience.KIDS,
-    "unisex adult": Audience.UNISEX,
-    "unisex adults": Audience.UNISEX,
-    "unisex": Audience.UNISEX,
-    "adult": Audience.UNISEX,
+# Amazon's Department values, lower-cased with punctuation removed.
+_DEPARTMENTS: dict[str, Audience] = {
+    **dict.fromkeys(("womens", "women", "female"), Audience.WOMEN),
+    **dict.fromkeys(("mens", "men", "male"), Audience.MEN),
+    **dict.fromkeys(("girls",), Audience.GIRLS),
+    **dict.fromkeys(("boys",), Audience.BOYS),
+    **dict.fromkeys(("baby", "baby girls", "baby boys", "unisex baby"), Audience.BABY),
+    **dict.fromkeys(("kids", "unisex child", "unisex kids"), Audience.KIDS),
+    **dict.fromkeys(("unisex", "unisex adult", "unisex adults", "adult"), Audience.UNISEX),
 }
 
+# Words in a title that say who it is for, keyed by the audience they point to.
 _TITLE_CUES = {
     "women": re.compile(r"\b(women|womens|woman|ladies|lady)\b"),
     "men": re.compile(r"\b(men|mens|male|gentlemen)\b"),
@@ -118,37 +108,27 @@ _TITLE_CUES = {
 
 
 def infer_audience(title: str, department: object = None) -> Audience:
-    """Who a product is for, from Amazon's Department field when present, else the title.
+    """Who a product is for: Amazon's Department field when it is usable, otherwise the title."""
+    return _audience_from_department(department) or _audience_from_title(title)
 
-    When a title names both an adult and a child audience ("Earrings for Women Girls")
-    the adult reading wins: on Amazon that phrasing is keyword padding on adult items.
-    """
-    if isinstance(department, str):
-        key = re.sub(r"[^a-z ]", " ", department.lower().replace("'", "")).strip()
-        key = _SPACE.sub(" ", key)
-        if key in _DEPARTMENTS:
-            return _DEPARTMENTS[key]
 
+def _audience_from_department(department: object) -> Audience | None:
+    if not isinstance(department, str):
+        return None
+    key = _SPACE.sub(" ", re.sub(r"[^a-z ]", " ", department.lower().replace("'", ""))).strip()
+    return _DEPARTMENTS.get(key)
+
+
+def _audience_from_title(title: str) -> Audience:
     text = title.lower().replace("'", "")
-    cue = {name: bool(pattern.search(text)) for name, pattern in _TITLE_CUES.items()}
-    adult = cue["women"] or cue["men"]
-    if not adult:
-        for name, audience in (
-            ("baby", Audience.BABY),
-            ("girls", Audience.GIRLS),
-            ("boys", Audience.BOYS),
-            ("kids", Audience.KIDS),
-        ):
-            if cue[name]:
-                return audience
-    if cue["women"] and cue["men"]:
-        return Audience.UNISEX
-    if cue["women"]:
-        return Audience.WOMEN
-    if cue["men"]:
-        return Audience.MEN
-    if cue["unisex"]:
-        return Audience.UNISEX
+    cues = {name for name, pattern in _TITLE_CUES.items() if pattern.search(text)}
+    # "Earrings for Women Girls" is keyword padding on an adult item, so adult cues win.
+    adults = cues & {"women", "men"}
+    if adults:
+        return Audience.UNISEX if len(adults) == 2 else Audience(adults.pop())
+    for name in ("baby", "girls", "boys", "kids", "unisex"):  # most specific first
+        if name in cues:
+            return Audience(name)
     return Audience.UNKNOWN
 
 

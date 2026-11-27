@@ -1,8 +1,26 @@
-# Semantic Fashion Search
+<h1 align="center">Semantic Fashion Search</h1>
 
-Shoppers describe what they need in their own words. This service finds the products that fit.
+<p align="center"><strong>Shoppers describe what they need in their own words.<br>This service finds the products that fit.</strong></p>
 
-![A shopper types a request in plain English, then compares the result with keyword search](docs/images/demo.gif)
+<p align="center">
+  <a href="https://github.com/saman-rahbar/semantic-fashion-search/actions/workflows/ci.yml"><img alt="Checks" src="https://github.com/saman-rahbar/semantic-fashion-search/actions/workflows/ci.yml/badge.svg"></a>
+  <img alt="Python 3.11 to 3.13" src="https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13-1f5fbf">
+  <img alt="Test coverage 97%" src="https://img.shields.io/badge/coverage-97%25-1d7a3e">
+  <img alt="MIT licence" src="https://img.shields.io/badge/licence-MIT-55534c">
+</p>
+
+<p align="center">
+  <img src="docs/images/demo.gif" width="880" alt="A shopper types a request in plain English, sees what the service understood, then compares the results with keyword search">
+</p>
+
+<p align="center">
+  <a href="#in-plain-words"><b>In plain words</b></a> ·
+  <a href="#try-it"><b>Try it</b></a> ·
+  <a href="#how-it-works"><b>How it works</b></a> ·
+  <a href="#the-evidence"><b>Evidence</b></a> ·
+  <a href="#testing-a-new-model"><b>Test a new model</b></a> ·
+  <a href="docs/design.md"><b>Design</b></a>
+</p>
 
 ## In plain words
 
@@ -211,7 +229,18 @@ By kind of request, the quality score goes from 0.349 to 0.645 for the three req
 
 **What would change it.** A product family code in the catalog (group by it instead), or click data showing shoppers want each colour as its own result.
 
-## Reproducibility, versions and the stakeholder dashboard
+## Testing a new model
+
+Models plug in without code changes, so trying a newer public model or one of your own is a short, measured routine:
+
+1. **Register it** in [models.toml](models.toml): either a download pinned by checksum, or a local folder holding your own model exported to ONNX.
+2. **Index the catalog with it.** `uv run fashion-search build --model bge-small` adds its vectors next to the current model's; nothing is replaced.
+3. **Compare.** `make trial MODELS=minilm,bge-small` runs the shipped pipeline once per model on the same test searches, beside keyword search. Each model becomes an MLflow run with a written summary, and the results also appear on a stakeholder page at `docs/model-trial.html`.
+4. **Switch if it wins.** `FASHION_SEARCH_MODEL=bge-small make serve`. To keep the history, add it as a version in [eval/versions.toml](eval/versions.toml).
+
+A model that is not an ONNX export, such as a PyTorch checkpoint or a hosted service, needs one small class with two methods (`encode_documents` and `encode_query`) registered under a new kind in `embeddings.py`. A reranker or any other step after ranking plugs in the same way, as a `ResultStage` in `ranking.py`.
+
+## Reproducibility, MLflow and the stakeholder dashboard
 
 Every number in this README can be regenerated with one command:
 
@@ -220,10 +249,13 @@ Every number in this README can be regenerated with one command:
 | `make evaluate` | the full comparison, [docs/evaluation.md](docs/evaluation.md) |
 | `make experiments` | the settings checks, [docs/experiments.md](docs/experiments.md) |
 | `make track` | one MLflow record per version, and the [stakeholder dashboard](docs/dashboard.html) |
+| `make trial MODELS=a,b` | a model trial: one MLflow record per model, and `docs/model-trial.html` |
 | `make mlflow` | the MLflow viewer at http://127.0.0.1:5000 |
 | `make benchmark` | speed with 1, 8 and 32 shoppers at once (server running) |
 
 [eval/versions.toml](eval/versions.toml) lists six versions of the pipeline, from keyword search to what ships, each adding one change and pinning its own settings. `make track` rebuilds each from that file and records it in MLflow with its settings, results, per-request detail, the git commit and the fingerprints of the data, model and test set. Anyone can reproduce any version without an old copy of the code.
+
+In the MLflow viewer, metrics are grouped so the charts read on their own: `customer/` for what a shopper notices (good match in the top 3, budget respected), `quality/` for ranking metrics and `speed/` for latency. Every run carries a short written comparison with the reference run, shown as its description, and the stakeholder dashboard is attached to each set of runs.
 
 The same records feed a dashboard for non-technical readers. It answers questions such as *"how often does a shopper see a good match before scrolling?"* and *"do we respect the budget?"*, shows how each version moved those answers, and maps each one back to the engineering metric it comes from.
 
@@ -241,28 +273,37 @@ The same records feed a dashboard for non-technical readers. It answers question
 
 ```
 src/fashion_search/
-  config.py          settings with defaults; every one overridable by a FASHION_SEARCH_* variable
-  models.py          Product, Filters, ParsedQuery, Hit, SearchResult
-  catalog.py         clean the raw data, work out the audience, store products
-  text.py            word splitting and stemming, shared by word search and explanations
-  query_parser.py    budget and audience
-  embeddings.py      the language model, run with ONNX Runtime
-  retrievers.py      word search (BM25) and meaning search (cosine similarity)
-  filters.py         rules as a true/false flag per product
-  ranking.py         combining lists, dropping repeats
-  service.py         the search pipeline
-  container.py       the one place that decides which parts work together
-  indexer.py         preparation, with a manifest of what was built from what
-  api.py, cli.py     HTTP and command line
-  web/               the demo page
-  evaluation/        test rules, metrics, report, MLflow tracking, dashboard
-eval/                test requests and pipeline versions
-scripts/             experiments, speed test, diagram rendering, demo recording
-tests/               106 tests, no network needed, about 3 seconds
-docs/                design, data checks, evaluation, experiments, dashboard, diagrams
+  config.py             settings with defaults; each one overridable by a FASHION_SEARCH_* variable
+  domain.py             Product, Filters, ParsedQuery, Hit, SearchResult
+  catalog.py            clean the raw data, work out the audience, store products
+  text.py               word splitting and stemming, shared by word search and explanations
+  query_parser.py       budget and audience
+  model_registry.py     which embedding models exist, read from models.toml
+  embeddings.py         run a model: ONNX Runtime by default, other kinds plug in
+  retrievers.py         word search (BM25) and meaning search (cosine similarity)
+  filters.py            the shopper's rules as a yes or no per product
+  ranking.py            combine the two lists; steps after ranking, such as dropping repeats
+  service.py            the search pipeline
+  container.py          the one place that decides which parts work together
+  indexer.py            preparation, one set of vectors per model, with a manifest
+  api.py, cli.py        HTTP and command line
+  web/                  the demo page
+  evaluation/
+    judgments.py        test rules: what counts as a good result
+    metrics.py          precision, nDCG, repeats, confidence intervals
+    runner.py           score every pipeline variant (report.py writes the Markdown)
+    kpis.py             customer measures, each tied to its engineering metric
+    versions.py         what to compare: pipeline versions or a model trial
+    mlflow_tracking.py  record runs in MLflow
+    dashboard.py        the stakeholder page
+models.toml             embedding models you can switch between
+eval/                   test requests and pipeline versions
+scripts/                experiments, speed test, diagram rendering, demo recording
+tests/                  119 tests, no network needed, about 4 seconds
+docs/                   design, data checks, evaluation, experiments, dashboards, diagrams
 ```
 
-`make check` runs the linter, strict type checking and the tests (97% line coverage). The same checks run on GitHub Actions for every push. The tests need no data, model or network: a tiny stand-in replaces the language model. [docs/diagrams/components.pdf](docs/diagrams/components.pdf) shows how the parts connect and how the design follows the SOLID principles.
+`make check` runs the linter, strict type checking and the tests (97% line coverage). The same checks run on GitHub Actions for every push. The tests need no data, model or network: a tiny stand-in replaces the language model. [docs/diagrams/components.pdf](docs/diagrams/components.pdf) shows how the parts connect and how the design follows the SOLID principles; [docs/design.md](docs/design.md) covers adding a model, a retriever or a ranking step.
 
 ## Glossary
 

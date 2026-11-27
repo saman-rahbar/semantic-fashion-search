@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 import logging
 from collections.abc import AsyncIterator, Mapping
 from contextlib import asynccontextmanager
@@ -13,17 +12,17 @@ from fastapi import FastAPI, HTTPException, Query
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
+from fashion_search import __version__
 from fashion_search.config import Settings
-from fashion_search.container import BASELINE_VARIANT, DEFAULT_VARIANT, build_service, load_artifacts
+from fashion_search.container import ENGINES, build_service, load_artifacts
+from fashion_search.domain import Hit, SearchResult
 from fashion_search.indexer import IndexPaths
-from fashion_search.models import Hit, SearchResult
 from fashion_search.service import SearchService
 
 log = logging.getLogger("fashion_search")
 
 WEB_DIR = Path(__file__).parent / "web"
-Engine = Literal["hybrid", "keyword"]
-ENGINE_VARIANTS: dict[str, str] = {"hybrid": DEFAULT_VARIANT, "keyword": BASELINE_VARIANT}
+Engine = Literal["hybrid", "keyword"]  # the keys of container.ENGINES
 
 
 class Interpretation(BaseModel):
@@ -79,16 +78,14 @@ def create_app(services: Mapping[str, SearchService] | None = None, settings: Se
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         if not state:
             artifacts = load_artifacts(settings)
-            for engine, variant in ENGINE_VARIANTS.items():
+            for engine, variant in ENGINES.items():
                 state[engine] = build_service(artifacts, settings, variant)
-        paths = IndexPaths(settings.index_dir)
-        if paths.manifest.exists():
-            manifest.update(json.loads(paths.manifest.read_text(encoding="utf-8")))
+        manifest.update(IndexPaths(settings.index_dir).read_manifest())
         yield
 
     app = FastAPI(
         title="Semantic Fashion Search",
-        version="1.0.0",
+        version=__version__,
         summary="Natural-language product search over the Amazon Fashion catalog.",
         lifespan=lifespan,
     )

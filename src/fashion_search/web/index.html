@@ -4,61 +4,69 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Fashion Search</title>
-  <meta name="description" content="Describe what you need in your own words and get matching fashion products.">
+  <meta name="description" content="Describe what you need in your own words and get fashion products that fit.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23111'/%3E%3Cpath d='M14 10.2a2.2 2.2 0 1 1 2.9 2.1c-.6.2-.9.6-.9 1.2v1.4L7.6 20.6a1.2 1.2 0 0 0 .7 2.2h15.4a1.2 1.2 0 0 0 .7-2.2L16 14.9' fill='none' stroke='%23fff' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <header class="top">
-    <div class="wrap">
-      <a class="brand" href="./">
-        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 7v4c0 5 3.4 8.6 8 10 4.6-1.4 8-5 8-10V7l-8-4Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="m8.5 12 2.4 2.4 4.6-4.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        <span>Fashion Search</span>
+  <header class="masthead">
+    <div class="wrap masthead-inner">
+      <a class="brand" href="./" aria-label="Fashion Search, start again">
+        <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+          <path d="M14 10.2a2.2 2.2 0 1 1 2.9 2.1c-.6.2-.9.6-.9 1.2v1.4L7.6 20.6a1.2 1.2 0 0 0 .7 2.2h15.4a1.2 1.2 0 0 0 .7-2.2L16 14.9"/>
+        </svg>
+        <span class="wordmark">Fashion Search</span>
       </a>
-      <nav>
+      <nav class="nav">
         <a href="docs" target="_blank" rel="noopener">API</a>
-        <button id="theme" class="ghost" type="button" aria-label="Switch colour theme">Theme</button>
+        <button id="theme" class="icon-button" type="button" aria-label="Switch between light and dark">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16Z" class="fill"/></svg>
+        </button>
       </nav>
     </div>
   </header>
 
   <main class="wrap">
     <section class="hero">
-      <h1>Describe what you need.<br><span>We'll find what fits.</span></h1>
-      <p class="sub">Plain sentences work: a budget, who it's for, the occasion. Searching <span id="count">the</span> products of the Amazon Fashion catalog.</p>
+      <p class="eyebrow">Search in plain language</p>
+      <h1>Describe what you need.<br><em>We'll find what fits.</em></h1>
+      <p class="lede">Say it the way you would to a good shop assistant: the occasion, who it is for, a budget. Searching <span id="count">the</span> products from the Amazon Fashion catalog.</p>
 
-      <form id="search" role="search" autocomplete="off">
-        <label class="visually-hidden" for="q">Search</label>
-        <input id="q" name="q" type="search" maxlength="300" placeholder="e.g. rain jacket for a 6-year-old under $40" required>
-        <button type="submit" class="primary">Search</button>
+      <form id="search" class="search" role="search" autocomplete="off">
+        <label class="visually-hidden" for="q">What are you looking for?</label>
+        <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>
+        <input id="q" name="q" type="search" maxlength="300" placeholder="A rain jacket for my 6-year-old, under $40" required>
+        <button type="submit" class="button">Search</button>
       </form>
 
-      <div class="controls">
-        <div class="examples" id="examples" aria-label="Example searches"></div>
-        <label class="toggle">
-          <input type="checkbox" id="compare">
-          <span class="track" aria-hidden="true"></span>
-          <span>Compare with keyword search</span>
-        </label>
+      <div class="examples" id="examples"><span class="kicker">Try</span></div>
+    </section>
+
+    <section id="toolbar" class="toolbar" hidden>
+      <div id="understood" class="understood" aria-live="polite"></div>
+      <div class="segmented" role="group" aria-label="View">
+        <button type="button" data-mode="single" aria-pressed="true">Results</button>
+        <button type="button" data-mode="compare" aria-pressed="false">Compare with keyword search</button>
       </div>
     </section>
 
-    <section id="understood" class="understood" hidden aria-live="polite"></section>
     <section id="results" class="results" aria-live="polite"></section>
   </main>
 
-  <footer class="wrap foot">
-    Hybrid retrieval: BM25 and sentence embeddings, fused by reciprocal rank. Data: Amazon Reviews 2023, Fashion metadata (McAuley Lab).
+  <footer class="colophon wrap">
+    <span>Keyword and meaning search, combined by rank. Every result says why it was chosen.</span>
+    <span>Product data: Amazon Reviews 2023, McAuley Lab, UC San Diego.</span>
   </footer>
 
   <template id="card">
     <article class="card">
-      <a class="media" target="_blank" rel="noopener"><img alt="" loading="lazy" referrerpolicy="no-referrer"></a>
+      <a class="media" target="_blank" rel="noopener"><span class="rank"></span><img alt="" loading="lazy" referrerpolicy="no-referrer"></a>
       <div class="body">
         <a class="title" target="_blank" rel="noopener"></a>
-        <div class="row">
-          <span class="price"></span>
-          <span class="rating"></span>
-        </div>
+        <div class="meta"><span class="price"></span><span class="rating"></span></div>
         <div class="tags"></div>
         <p class="why"></p>
       </div>

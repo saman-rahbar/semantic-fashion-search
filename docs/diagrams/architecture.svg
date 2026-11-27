@@ -56,7 +56,7 @@
     <rect x="500" y="300" width="200" height="80" rx="10" class="box"/>
     <text x="516" y="327" class="h">Sentence encoder</text>
     <text x="516" y="349" class="t">all-MiniLM-L6-v2, ONNX</text>
-    <text x="516" y="368" class="t">runs on CPU, sha256 pinned</text>
+    <text x="516" y="368" class="t">swappable via models.toml</text>
   </g>
   <g>
     <rect x="730" y="150" width="210" height="96" rx="10" class="box"/>
@@ -77,7 +77,7 @@
     <text x="986" y="228" class="h">Index on disk</text>
     <text x="986" y="251" class="t">products.jsonl</text>
     <text x="986" y="270" class="t">keyword/bm25.npz</text>
-    <text x="986" y="289" class="t">vectors.npy</text>
+    <text x="986" y="289" class="t">vectors/&lt;model&gt;.npy</text>
     <text x="986" y="306" class="t">manifest.json with checksums</text>
   </g>
   <g>

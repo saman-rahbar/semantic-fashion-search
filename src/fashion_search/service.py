@@ -1,4 +1,4 @@
-"""The search pipeline: parse, filter, retrieve, fuse, remove duplicates, explain."""
+"""The search pipeline: read the request, apply its rules, retrieve, combine, refine, explain."""
 
 from __future__ import annotations
 
@@ -8,20 +8,20 @@ from collections.abc import Sequence
 import numpy as np
 
 from fashion_search.catalog import document_text
+from fashion_search.domain import Hit, ParsedQuery, Product, SearchResult
 from fashion_search.filters import CatalogFilter
-from fashion_search.models import Hit, ParsedQuery, Product, SearchResult
 from fashion_search.query_parser import QueryParser
-from fashion_search.ranking import collapse_duplicates, reciprocal_rank_fusion
+from fashion_search.ranking import ResultStage, reciprocal_rank_fusion
 from fashion_search.retrievers import Ranked, Retriever
 from fashion_search.text import stem, tokenize, words
 
 
 class SearchService:
-    """Runs one query through whichever parser and retrievers it was given.
+    """Runs one query through whichever parser, retrievers and stages it was given.
 
-    The service depends only on the ``QueryParser`` and ``Retriever`` protocols. The
-    keyword baseline and the full hybrid system are the same class wired differently
-    (see ``container.py``), which is what makes the comparison in the evaluation fair.
+    It only knows the ``QueryParser``, ``Retriever`` and ``ResultStage`` interfaces. The
+    keyword baseline and the shipped system are this same class wired differently (see
+    ``container.py``), which is what makes the comparison in the evaluation fair.
     """
 
     def __init__(
@@ -30,21 +30,19 @@ class SearchService:
         parser: QueryParser,
         retrievers: Sequence[Retriever],
         *,
-        vectors: np.ndarray | None = None,
+        stages: Sequence[ResultStage] = (),
         candidates: int = 100,
         rrf_k: int = 60,
-        duplicate_threshold: float | None = None,
     ) -> None:
         if not retrievers:
             raise ValueError("SearchService needs at least one retriever")
         self.products = products
         self._parser = parser
         self._retrievers = tuple(retrievers)
+        self._stages = tuple(stages)
         self._filter = CatalogFilter(products)
-        self._vectors = vectors
         self._candidates = candidates
         self._rrf_k = rrf_k
-        self._duplicate_threshold = duplicate_threshold if vectors is not None else None
 
     def search(self, query: str, limit: int = 10) -> SearchResult:
         started = time.perf_counter()
@@ -52,19 +50,18 @@ class SearchService:
         allowed = self._filter.mask(parsed.filters)
 
         rankings = {r.name: r.retrieve(parsed.text, self._candidates, allowed) for r in self._retrievers}
-        fused = (
-            next(iter(rankings.values()))
-            if len(rankings) == 1
-            else reciprocal_rank_fusion(list(rankings.values()), k=self._rrf_k)
-        )
-        if self._vectors is not None and self._duplicate_threshold is not None:
-            final = collapse_duplicates(fused, self._vectors, limit, self._duplicate_threshold)
-        else:
-            final = Ranked(fused.ids[:limit], fused.scores[:limit])
+        ranked = self._combine(list(rankings.values()))
+        for stage in self._stages:
+            ranked = stage.apply(ranked, limit)
+        ranked = ranked.head(limit)
 
-        pairs = zip(final.ids.tolist(), final.scores.tolist(), strict=True)
+        pairs = zip(ranked.ids.tolist(), ranked.scores.tolist(), strict=True)
         hits = tuple(self._hit(row, score, rankings, parsed) for row, score in pairs)
         return SearchResult(parsed, hits, (time.perf_counter() - started) * 1000)
+
+    def _combine(self, rankings: list[Ranked]) -> Ranked:
+        """One retriever's list stands as is; several are merged by reciprocal rank fusion."""
+        return rankings[0] if len(rankings) == 1 else reciprocal_rank_fusion(rankings, k=self._rrf_k)
 
     def _hit(self, row: int, score: float, rankings: dict[str, Ranked], parsed: ParsedQuery) -> Hit:
         ranks = {}

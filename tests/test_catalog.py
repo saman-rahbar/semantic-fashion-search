@@ -9,7 +9,7 @@ from fashion_search.catalog import (
     read_records,
     save_products,
 )
-from fashion_search.models import Audience
+from fashion_search.domain import Audience
 
 
 def test_reads_gzipped_and_plain_jsonl(raw_dump, tmp_path):

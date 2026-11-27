@@ -1,6 +1,6 @@
 import pytest
 
-from fashion_search.models import Audience
+from fashion_search.domain import Audience
 from fashion_search.query_parser import PassthroughParser, RuleBasedParser
 
 A = Audience

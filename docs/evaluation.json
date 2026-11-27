@@ -14,9 +14,9 @@
           "constrained": 0.406,
           "keyword": 0.928
         },
-        "latency_p50_ms": 0.36,
-        "latency_p95_ms": 0.55,
-        "latency_p99_ms": 0.58
+        "latency_p50_ms": 0.38,
+        "latency_p95_ms": 0.56,
+        "latency_p99_ms": 0.59
       },
       "keyword+parse": {
         "precision_at_10": 0.741,
@@ -30,9 +30,9 @@
           "constrained": 0.736,
           "keyword": 0.928
         },
-        "latency_p50_ms": 0.42,
-        "latency_p95_ms": 0.73,
-        "latency_p99_ms": 0.95
+        "latency_p50_ms": 0.44,
+        "latency_p95_ms": 0.78,
+        "latency_p99_ms": 1.0
       },
       "semantic": {
         "precision_at_10": 0.834,
@@ -46,9 +46,9 @@
           "constrained": 0.779,
           "keyword": 0.977
         },
-        "latency_p50_ms": 1.85,
-        "latency_p95_ms": 2.21,
-        "latency_p99_ms": 2.47
+        "latency_p50_ms": 1.87,
+        "latency_p95_ms": 2.22,
+        "latency_p99_ms": 2.55
       },
       "hybrid": {
         "precision_at_10": 0.856,
@@ -62,9 +62,9 @@
           "constrained": 0.846,
           "keyword": 1.0
         },
-        "latency_p50_ms": 2.05,
-        "latency_p95_ms": 2.47,
-        "latency_p99_ms": 2.83
+        "latency_p50_ms": 2.07,
+        "latency_p95_ms": 2.55,
+        "latency_p99_ms": 2.98
       },
       "hybrid+dedup": {
         "precision_at_10": 0.828,
@@ -78,9 +78,9 @@
           "constrained": 0.831,
           "keyword": 1.0
         },
-        "latency_p50_ms": 2.12,
-        "latency_p95_ms": 2.59,
-        "latency_p99_ms": 2.95
+        "latency_p50_ms": 2.14,
+        "latency_p95_ms": 2.66,
+        "latency_p99_ms": 2.96
       }
     },
     "headline": {
@@ -96,7 +96,7 @@
       "wins": 20,
       "ties": 9,
       "losses": 3,
-      "latency_p95_ms": 2.59
+      "latency_p95_ms": 2.66
     },
     "machine": "Darwin arm64, 16 cores, Python 3.12.15"
   },

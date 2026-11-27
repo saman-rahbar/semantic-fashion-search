@@ -3,12 +3,12 @@ from pathlib import Path
 import pytest
 
 from conftest import make_product
+from fashion_search.domain import Audience
 from fashion_search.evaluation.judgments import QuerySpec, _rx, load_queries
 from fashion_search.evaluation.kpis import KPIS, customer_kpis
-from fashion_search.evaluation.metrics import ndcg_at_k, paired_bootstrap, precision_at_k
-from fashion_search.evaluation.runner import Outcome, _repeat_flags
-from fashion_search.evaluation.tracking import load_versions
-from fashion_search.models import Audience
+from fashion_search.evaluation.metrics import ndcg_at_k, paired_bootstrap, precision_at_k, repeat_flags
+from fashion_search.evaluation.runner import Outcome
+from fashion_search.evaluation.versions import load_versions
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -56,7 +56,7 @@ def test_judge_audience_checks_are_independent_of_system_labels():
 
 def test_repeat_flags_ignore_colour_and_size():
     titles = ["Rain Jacket Waterproof Hooded (Blue, M)", "Rain Jacket Waterproof Hooded (Red, XL)", "Leather Belt"]
-    assert _repeat_flags(titles) == [False, True, False]
+    assert repeat_flags(titles) == [False, True, False]
 
 
 def outcome(relevant, constraints_met=None, repeats=0):
@@ -83,10 +83,10 @@ def test_customer_kpis():
         outcome([False] * 10, constraints_met=0.5),
     ]
     kpis = customer_kpis(rows, [1.0, 2.0, 3.0, 100.0])
-    assert kpis["good_match_top3"] == pytest.approx(33.3)
-    assert kpis["dead_end_searches"] == pytest.approx(33.3)
-    assert kpis["requests_honoured"] == pytest.approx(75.0)
-    assert kpis["unique_products"] == pytest.approx(9.33)
+    assert kpis["good_match_top3_pct"] == pytest.approx(33.3)
+    assert kpis["dead_end_searches_pct"] == pytest.approx(33.3)
+    assert kpis["requests_honoured_pct"] == pytest.approx(75.0)
+    assert kpis["unique_products_of_10"] == pytest.approx(9.33)
     assert set(kpis) == {k.key for k in KPIS}
 
 

@@ -37,6 +37,9 @@ experiments:  ## Sensitivity checks; writes docs/experiments.md
 track:  ## Log every pipeline version to MLflow and write docs/dashboard.html
 	$(RUN) fashion-search track
 
+trial:  ## Compare embedding models against keyword search, e.g. make trial MODELS=minilm,bge-small
+	$(RUN) fashion-search track --models $(MODELS)
+
 mlflow:  ## Browse tracked runs on http://127.0.0.1:5000
 	$(RUN) mlflow ui --backend-store-uri sqlite:///data/mlflow/mlflow.db --port 5000
 
@@ -55,4 +58,4 @@ docker-run:  ## Run the container, building the index into a volume on first sta
 clean:  ## Remove caches (keeps data/)
 	rm -rf .pytest_cache .mypy_cache .ruff_cache .coverage htmlcov dist build
 
-.PHONY: help install build serve demo check lint test evaluate experiments track mlflow benchmark diagrams docker docker-run clean
+.PHONY: help install build serve demo check lint test evaluate experiments track trial mlflow benchmark diagrams docker docker-run clean

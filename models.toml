@@ -1,0 +1,31 @@
+# Embedding models the service can use.
+#
+# The default, "minilm" (sentence-transformers/all-MiniLM-L6-v2), is built in. Add a
+# model here, then:
+#
+#   fashion-search build --model <name>     embed the catalog with it, next to the others
+#   add `model = "<name>"` to a version in eval/versions.toml and run `make track`
+#                                           to compare it with the baseline and the default
+#   FASHION_SEARCH_MODEL=<name> fashion-search serve
+#                                           serve it once it has earned its place
+#
+# A model needs `model.onnx` and `tokenizer.json`, from either a checksummed archive
+# (`url` and `sha256`) or a local folder (`path`). Set `pooling` and any prefixes to match
+# how the model was trained; its model card says which.
+
+# A public retrieval model. Export it once with:
+#   pip install "optimum[exporters]"
+#   optimum-cli export onnx --model BAAI/bge-small-en-v1.5 data/models/bge-small
+#
+# [model.bge-small]
+# description = "BAAI/bge-small-en-v1.5, 384 dimensions, MIT"
+# path = "data/models/bge-small"
+# pooling = "cls"
+# query_prefix = "Represent this sentence for searching relevant passages: "
+
+# Your own model, fine-tuned on shopping queries and exported the same way:
+#
+# [model.shop-tuned-v1]
+# description = "MiniLM fine-tuned on our search logs"
+# path = "models/shop-tuned-v1"
+# pooling = "mean"

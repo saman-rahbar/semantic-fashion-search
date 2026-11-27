@@ -1,8 +1,14 @@
-"""Merge the keyword and meaning rankings into one list, then drop repeated products."""
+"""Merge the keyword and meaning rankings into one list, then refine it.
+
+Refinements after fusion are ``ResultStage`` objects. Dropping repeats is the only one
+today; a reranker or a boost for well-reviewed products would be another, added in
+``container.py`` without touching the search service.
+"""
 
 from __future__ import annotations
 
 from collections.abc import Sequence
+from typing import Protocol
 
 import numpy as np
 
@@ -26,7 +32,13 @@ def reciprocal_rank_fusion(rankings: Sequence[Ranked], k: int = 60) -> Ranked:
     return Ranked(np.asarray(order, dtype=np.int64), np.asarray([fused[d] for d in order], dtype=np.float32))
 
 
-def collapse_duplicates(candidates: Ranked, vectors: np.ndarray, limit: int, threshold: float = 0.92) -> Ranked:
+class ResultStage(Protocol):
+    def apply(self, ranked: Ranked, limit: int) -> Ranked:
+        """Return at most ``limit`` results, re-ordered or filtered."""
+        ...
+
+
+class DuplicateFilter:
     """Keep the ranking order, but skip a product nearly identical to one already kept.
 
     Amazon lists colour and size variants of one item as separate products. Among the top
@@ -34,15 +46,21 @@ def collapse_duplicates(candidates: Ranked, vectors: np.ndarray, limit: int, thr
     more were mostly the same product name in another colour or size (63% to 97% by band),
     while below 0.92 only about 6% were. The default threshold sits at that edge.
     """
-    if len(candidates) == 0:
-        return candidates
-    block = vectors[candidates.ids]
-    kept: list[int] = []
-    for position in range(len(candidates)):
-        if kept and float(np.max(block[kept] @ block[position])) >= threshold:
-            continue
-        kept.append(position)
-        if len(kept) == limit:
-            break
-    chosen = np.asarray(kept, dtype=np.int64)
-    return Ranked(candidates.ids[chosen], candidates.scores[chosen])
+
+    def __init__(self, vectors: np.ndarray, threshold: float = 0.92) -> None:
+        self._vectors = vectors
+        self._threshold = threshold
+
+    def apply(self, ranked: Ranked, limit: int) -> Ranked:
+        if len(ranked) == 0:
+            return ranked
+        block = self._vectors[ranked.ids]
+        kept: list[int] = []
+        for position in range(len(ranked)):
+            if kept and float(np.max(block[kept] @ block[position])) >= self._threshold:
+                continue
+            kept.append(position)
+            if len(kept) == limit:
+                break
+        chosen = np.asarray(kept, dtype=np.int64)
+        return Ranked(ranked.ids[chosen], ranked.scores[chosen])
