@@ -1,0 +1,226 @@
+{
+  "generated_at": "2026-11-27T20:38:22+00:00",
+  "latency_budget_ms": 1500.0,
+  "provenance": {
+    "package_version": "1.0.0",
+    "git_commit": "unknown",
+    "dataset_sha256": "0b121c7494b0216ba3bf80adce9c79286fe08f14086966f841fe6716e1a24b73",
+    "model": "sentence-transformers/all-MiniLM-L6-v2",
+    "model_archive_sha256": "913d7300ceae3b2dbc2c50d1de4baacab4be7b9380491c27fab7418616a16ec3",
+    "query_set_sha256": "447319ca4369ada877aca46551b9402e663f05880b9998899a00a122f2da9a79",
+    "versions_file_sha256": "207d2b214583916d021022fcac47c5c7e2be6a1ed8699f9e5e6c5d389a684ced",
+    "index_built_at": "2026-11-27T20:29:47+00:00",
+    "catalog_products": "49337",
+    "catalog_scope": "priced",
+    "python": "3.12.15",
+    "platform": "Darwin arm64",
+    "mlflow_parent_run": "b2622dbd49a142b8b771f9279c0cc2e6"
+  },
+  "kpis": [
+    {
+      "key": "good_match_top3",
+      "label": "Good match in the top 3",
+      "question": "How often does a shopper see something that fits before scrolling?",
+      "unit": "%",
+      "higher_is_better": true,
+      "source": "Share of queries with at least one relevant product in positions 1 to 3"
+    },
+    {
+      "key": "dead_end_searches",
+      "label": "Dead-end searches",
+      "question": "How often does a shopper get a first page with nothing usable on it?",
+      "unit": "%",
+      "higher_is_better": false,
+      "source": "Share of queries with no relevant product in the top 10"
+    },
+    {
+      "key": "on_target_results",
+      "label": "On-target results",
+      "question": "Of what we show, how much actually fits the request?",
+      "unit": "%",
+      "higher_is_better": true,
+      "source": "Precision@10"
+    },
+    {
+      "key": "requests_honoured",
+      "label": "Budget and age requests honoured",
+      "question": "When a shopper says 'under $40' or 'for a 6-year-old', do we respect it?",
+      "unit": "%",
+      "higher_is_better": true,
+      "source": "Share of returned products meeting the stated price and audience"
+    },
+    {
+      "key": "unique_products",
+      "label": "Different products per page",
+      "question": "Is the first page ten choices, or the same item in several colours?",
+      "unit": "of 10",
+      "higher_is_better": true,
+      "source": "Results per page minus colour and size repeats"
+    },
+    {
+      "key": "p95_response_ms",
+      "label": "Response time, 95th percentile",
+      "question": "Does search feel instant, within the 1.5 s budget?",
+      "unit": "ms",
+      "higher_is_better": false,
+      "source": "p95 of in-process search time"
+    }
+  ],
+  "versions": [
+    {
+      "version": "0.1",
+      "title": "Keyword search",
+      "change": "BM25 over the words the shopper typed. This is the baseline the brief asks us to beat.",
+      "variant": "keyword",
+      "embedded_text": "title",
+      "run_id": "d49c0f6152cf4b15b07f1b4a08d85da8",
+      "kpis": {
+        "good_match_top3": 84.4,
+        "dead_end_searches": 6.2,
+        "on_target_results": 63.1,
+        "requests_honoured": 62.7,
+        "unique_products": 9.69,
+        "p95_response_ms": 0.58
+      },
+      "engineering": {
+        "precision_at_10": 0.631,
+        "distinct_precision_at_10": 0.606,
+        "ndcg_at_10": 0.643,
+        "constraints_met": 0.627,
+        "near_duplicates_per_page": 0.31,
+        "by_category": {
+          "brief": 0.349,
+          "intent": 0.736,
+          "constrained": 0.406,
+          "keyword": 0.928
+        },
+        "latency_p50_ms": 0.38,
+        "latency_p95_ms": 0.58
+      }
+    },
+    {
+      "version": "0.2",
+      "title": "Reads budget and audience",
+      "change": "Price, age and gender phrases become hard filters instead of search words.",
+      "variant": "keyword+parse",
+      "embedded_text": "title",
+      "run_id": "ca94a0dad7e4421fbab7766542fa3d18",
+      "kpis": {
+        "good_match_top3": 93.8,
+        "dead_end_searches": 3.1,
+        "on_target_results": 74.1,
+        "requests_honoured": 94.5,
+        "unique_products": 9.44,
+        "p95_response_ms": 0.77
+      },
+      "engineering": {
+        "precision_at_10": 0.741,
+        "distinct_precision_at_10": 0.688,
+        "ndcg_at_10": 0.756,
+        "constraints_met": 0.945,
+        "near_duplicates_per_page": 0.56,
+        "by_category": {
+          "brief": 0.603,
+          "intent": 0.728,
+          "constrained": 0.736,
+          "keyword": 0.928
+        },
+        "latency_p50_ms": 0.44,
+        "latency_p95_ms": 0.77
+      }
+    },
+    {
+      "version": "0.3",
+      "title": "Adds meaning-based retrieval",
+      "change": "Sentence embeddings of title and bullet points, fused with BM25 by reciprocal rank fusion.",
+      "variant": "hybrid",
+      "embedded_text": "title+bullets",
+      "run_id": "90028e49826b4b369832a5e9a1a9b1da",
+      "kpis": {
+        "good_match_top3": 93.8,
+        "dead_end_searches": 0,
+        "on_target_results": 80.9,
+        "requests_honoured": 95.5,
+        "unique_products": 9.25,
+        "p95_response_ms": 2.54
+      },
+      "engineering": {
+        "precision_at_10": 0.809,
+        "distinct_precision_at_10": 0.741,
+        "ndcg_at_10": 0.826,
+        "constraints_met": 0.955,
+        "near_duplicates_per_page": 0.75,
+        "by_category": {
+          "brief": 0.823,
+          "intent": 0.759,
+          "constrained": 0.816,
+          "keyword": 1.0
+        },
+        "latency_p50_ms": 2.13,
+        "latency_p95_ms": 2.54
+      }
+    },
+    {
+      "version": "0.4",
+      "title": "Hides colour and size repeats",
+      "change": "A result within cosine 0.95 of a higher-ranked result is skipped.",
+      "variant": "hybrid+dedup",
+      "embedded_text": "title+bullets",
+      "run_id": "8dc983d1a09c4342b9dbadb755103c32",
+      "kpis": {
+        "good_match_top3": 93.8,
+        "dead_end_searches": 0,
+        "on_target_results": 79.1,
+        "requests_honoured": 95.5,
+        "unique_products": 9.88,
+        "p95_response_ms": 2.66
+      },
+      "engineering": {
+        "precision_at_10": 0.791,
+        "distinct_precision_at_10": 0.778,
+        "ndcg_at_10": 0.812,
+        "constraints_met": 0.955,
+        "near_duplicates_per_page": 0.12,
+        "by_category": {
+          "brief": 0.706,
+          "intent": 0.756,
+          "constrained": 0.807,
+          "keyword": 1.0
+        },
+        "latency_p50_ms": 2.22,
+        "latency_p95_ms": 2.66
+      }
+    },
+    {
+      "version": "1.0",
+      "title": "Embeds titles only",
+      "change": "Bullet points diluted the embedding, so the embedding model now reads the title alone.",
+      "variant": "hybrid+dedup",
+      "embedded_text": "title",
+      "run_id": "5c1cfff321a64074b768ca4b6d908786",
+      "kpis": {
+        "good_match_top3": 100,
+        "dead_end_searches": 0,
+        "on_target_results": 83.4,
+        "requests_honoured": 97.3,
+        "unique_products": 9.84,
+        "p95_response_ms": 2.69
+      },
+      "engineering": {
+        "precision_at_10": 0.834,
+        "distinct_precision_at_10": 0.819,
+        "ndcg_at_10": 0.854,
+        "constraints_met": 0.973,
+        "near_duplicates_per_page": 0.16,
+        "by_category": {
+          "brief": 0.673,
+          "intent": 0.841,
+          "constrained": 0.839,
+          "keyword": 1.0
+        },
+        "latency_p50_ms": 2.18,
+        "latency_p95_ms": 2.69
+      }
+    }
+  ]
+}

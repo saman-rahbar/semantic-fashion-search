@@ -1,0 +1,244 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1680 1080" width="1680" height="1080" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#5f6672"/>
+    </marker>
+    <marker id="arrow-light" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#9aa1ab"/>
+    </marker>
+    <style>
+      .title { font-size: 26px; font-weight: 700; fill: #101114; letter-spacing: -0.01em; }
+      .subtitle { font-size: 15px; fill: #5b5f66; }
+      .band-label { font-size: 12.5px; font-weight: 700; letter-spacing: 0.09em; }
+      .band-note { font-size: 12.5px; fill: #5b5f66; }
+      .box { fill: #ffffff; stroke: #cdd2d9; stroke-width: 1.2; }
+      .box-strong { fill: #ffffff; stroke-width: 2; }
+      .h { font-size: 15px; font-weight: 650; fill: #111318; }
+      .t { font-size: 12.5px; fill: #555a62; }
+      .num { font-size: 12.5px; fill: #111318; font-weight: 600; }
+      .flow { stroke: #5f6672; stroke-width: 1.6; fill: none; }
+      .flow-light { stroke: #9aa1ab; stroke-width: 1.4; fill: none; stroke-dasharray: 5 5; }
+      .edge-label { font-size: 11.5px; fill: #6b7079; }
+    </style>
+  </defs>
+
+  <rect width="1680" height="1080" fill="#ffffff"/>
+  <text x="40" y="52" class="title">Semantic fashion search: how a query becomes ten products</text>
+  <text x="40" y="80" class="subtitle">An offline build turns the raw catalog into two indexes. Each query then runs through one in-memory pipeline in about 3 ms, well inside the 1.5 s budget.</text>
+
+  <!-- ============================ OFFLINE BUILD ============================ -->
+  <rect x="20" y="104" width="1640" height="300" rx="16" fill="#f3f6fb"/>
+  <text x="40" y="134" class="band-label" fill="#2a5ea8">1 · OFFLINE BUILD</text>
+  <text x="200" y="134" class="band-note">fashion-search build · about 70 s on a laptop CPU · rerun when the catalog changes</text>
+
+  <g>
+    <rect x="40" y="170" width="200" height="104" rx="10" class="box"/>
+    <text x="56" y="198" class="h">Amazon Fashion dump</text>
+    <text x="56" y="221" class="t"><tspan class="num">826,108</tspan> listings, 224 MB</text>
+    <text x="56" y="241" class="t">McAuley Lab, 2023</text>
+    <text x="56" y="261" class="t">sha256 checked on download</text>
+  </g>
+  <g>
+    <rect x="270" y="170" width="200" height="104" rx="10" class="box"/>
+    <text x="286" y="198" class="h">Clean and filter</text>
+    <text x="286" y="221" class="t">keep listings with a price</text>
+    <text x="286" y="241" class="t">drop $0.01 placeholders</text>
+    <text x="286" y="261" class="t">merge duplicate titles</text>
+  </g>
+  <g>
+    <rect x="500" y="170" width="200" height="104" rx="10" class="box"/>
+    <text x="516" y="198" class="h">Catalog</text>
+    <text x="516" y="221" class="t"><tspan class="num">49,337</tspan> products</text>
+    <text x="516" y="241" class="t">audience from Department</text>
+    <text x="516" y="261" class="t">field, else the title</text>
+  </g>
+  <g>
+    <rect x="500" y="300" width="200" height="80" rx="10" class="box"/>
+    <text x="516" y="327" class="h">Sentence encoder</text>
+    <text x="516" y="349" class="t">all-MiniLM-L6-v2, ONNX</text>
+    <text x="516" y="368" class="t">runs on CPU, sha256 pinned</text>
+  </g>
+  <g>
+    <rect x="730" y="150" width="210" height="96" rx="10" class="box"/>
+    <text x="746" y="178" class="h">Keyword index</text>
+    <text x="746" y="200" class="t">BM25 weights, sparse matrix</text>
+    <text x="746" y="220" class="t">title + bullet points</text>
+    <text x="746" y="238" class="t">stemmed, stopwords removed</text>
+  </g>
+  <g>
+    <rect x="730" y="270" width="210" height="96" rx="10" class="box"/>
+    <text x="746" y="298" class="h">Product embeddings</text>
+    <text x="746" y="320" class="t">49,337 × 384 floats, 76 MB</text>
+    <text x="746" y="340" class="t">title only</text>
+    <text x="746" y="358" class="t">unit length, for cosine</text>
+  </g>
+  <g>
+    <rect x="970" y="200" width="210" height="116" rx="10" class="box-strong" stroke="#2a5ea8"/>
+    <text x="986" y="228" class="h">Index on disk</text>
+    <text x="986" y="251" class="t">products.jsonl</text>
+    <text x="986" y="270" class="t">keyword/bm25.npz</text>
+    <text x="986" y="289" class="t">vectors.npy</text>
+    <text x="986" y="306" class="t">manifest.json with checksums</text>
+  </g>
+  <g>
+    <rect x="1210" y="170" width="430" height="190" rx="10" fill="#ffffff" stroke="#dfe3e8" stroke-dasharray="4 4"/>
+    <text x="1228" y="198" class="h">Why build offline</text>
+    <text x="1228" y="222" class="t">Everything expensive happens once: parsing 826k rows,</text>
+    <text x="1228" y="241" class="t">computing BM25 weights, embedding 49k titles.</text>
+    <text x="1228" y="268" class="t">At query time only one short sentence is embedded,</text>
+    <text x="1228" y="287" class="t">so the service loads in under a second and uses 450 MB.</text>
+    <text x="1228" y="314" class="t">The manifest records the dataset checksum, model and</text>
+    <text x="1228" y="333" class="t">build time, so every result can be traced to its inputs.</text>
+  </g>
+
+  <path d="M240,222 H262" class="flow" marker-end="url(#arrow)"/>
+  <path d="M470,222 H492" class="flow" marker-end="url(#arrow)"/>
+  <path d="M700,206 H722" class="flow" marker-end="url(#arrow)"/>
+  <path d="M700,240 C712,240 712,318 722,318" class="flow" marker-end="url(#arrow)"/>
+  <path d="M700,340 H722" class="flow" marker-end="url(#arrow)"/>
+  <path d="M940,198 C955,198 955,240 962,240" class="flow" marker-end="url(#arrow)"/>
+  <path d="M940,318 C955,318 955,276 962,276" class="flow" marker-end="url(#arrow)"/>
+
+  <!-- ============================ ONLINE QUERY ============================ -->
+  <rect x="20" y="424" width="1640" height="330" rx="16" fill="#f1f8f3"/>
+  <text x="40" y="454" class="band-label" fill="#1d7a3e">2 · ONLINE QUERY</text>
+  <text x="196" y="454" class="band-note">GET /api/search · p95 3.6 ms over HTTP with one client, 65 ms with 32 at once</text>
+
+  <g>
+    <rect x="40" y="540" width="200" height="104" rx="10" class="box"/>
+    <text x="56" y="568" class="h">Shopper</text>
+    <text x="56" y="591" class="t">"Rain jacket for a</text>
+    <text x="56" y="610" class="t">6-year-old under $40"</text>
+    <text x="56" y="630" class="t">web page, CLI or JSON API</text>
+  </g>
+  <g>
+    <rect x="270" y="530" width="200" height="124" rx="10" class="box"/>
+    <text x="286" y="558" class="h">Query parser</text>
+    <text x="286" y="581" class="t">"under $40" → price ≤ 40</text>
+    <text x="286" y="601" class="t">"6-year-old" → kids only</text>
+    <text x="286" y="621" class="t">text left to match:</text>
+    <text x="286" y="640" class="t">"rain jacket for a kids"</text>
+  </g>
+  <g>
+    <rect x="500" y="540" width="200" height="104" rx="10" class="box"/>
+    <text x="516" y="568" class="h">Filter mask</text>
+    <text x="516" y="591" class="t">one true/false per product</text>
+    <text x="516" y="611" class="t">applied before scoring, so</text>
+    <text x="516" y="631" class="t">nothing breaks the budget</text>
+  </g>
+  <g>
+    <rect x="730" y="478" width="210" height="96" rx="10" class="box"/>
+    <text x="746" y="506" class="h">Keyword retriever</text>
+    <text x="746" y="528" class="t">BM25 score per product</text>
+    <text x="746" y="548" class="t">top 100 allowed products</text>
+    <text x="746" y="566" class="t"><tspan class="num">0.2 ms</tspan></text>
+  </g>
+  <g>
+    <rect x="730" y="612" width="210" height="96" rx="10" class="box"/>
+    <text x="746" y="640" class="h">Semantic retriever</text>
+    <text x="746" y="662" class="t">same encoder, exact cosine</text>
+    <text x="746" y="682" class="t">top 100 allowed products</text>
+    <text x="746" y="700" class="t"><tspan class="num">1.5 ms</tspan></text>
+  </g>
+  <g>
+    <rect x="970" y="540" width="200" height="104" rx="10" class="box"/>
+    <text x="986" y="568" class="h">Rank fusion</text>
+    <text x="986" y="591" class="t">reciprocal rank fusion</text>
+    <text x="986" y="611" class="t">score = Σ 1 / (60 + rank)</text>
+    <text x="986" y="631" class="t">agreement wins</text>
+  </g>
+  <g>
+    <rect x="1200" y="540" width="200" height="104" rx="10" class="box"/>
+    <text x="1216" y="568" class="h">Collapse variants</text>
+    <text x="1216" y="591" class="t">skip a product within</text>
+    <text x="1216" y="611" class="t">cosine 0.92 of one shown</text>
+    <text x="1216" y="631" class="t">(same item, other colour)</text>
+  </g>
+  <g>
+    <rect x="1430" y="530" width="210" height="124" rx="10" class="box-strong" stroke="#1d7a3e"/>
+    <text x="1446" y="558" class="h">Ten results</text>
+    <text x="1446" y="581" class="t">title, price, rating, image</text>
+    <text x="1446" y="601" class="t">what we understood</text>
+    <text x="1446" y="621" class="t">why each one: ranks and</text>
+    <text x="1446" y="640" class="t">matching words</text>
+  </g>
+
+  <path d="M240,592 H262" class="flow" marker-end="url(#arrow)"/>
+  <path d="M470,592 H492" class="flow" marker-end="url(#arrow)"/>
+  <path d="M700,580 C714,580 714,526 722,526" class="flow" marker-end="url(#arrow)"/>
+  <path d="M700,604 C714,604 714,660 722,660" class="flow" marker-end="url(#arrow)"/>
+  <path d="M940,526 C955,526 955,580 962,580" class="flow" marker-end="url(#arrow)"/>
+  <path d="M940,660 C955,660 955,604 962,604" class="flow" marker-end="url(#arrow)"/>
+  <path d="M1170,592 H1192" class="flow" marker-end="url(#arrow)"/>
+  <path d="M1400,592 H1422" class="flow" marker-end="url(#arrow)"/>
+
+  <!-- index loaded into retrievers -->
+  <path d="M1020,316 V462 H850 V470" class="flow-light" marker-end="url(#arrow-light)"/>
+  <text x="1032" y="400" class="edge-label">both indexes, loaded</text>
+  <text x="1032" y="416" class="edge-label">once at startup</text>
+
+  <!-- ============================ EVALUATION ============================ -->
+  <rect x="20" y="774" width="1640" height="286" rx="16" fill="#fbf6ee"/>
+  <text x="40" y="804" class="band-label" fill="#9a5b12">3 · EVIDENCE AND TRACKING</text>
+  <text x="270" y="804" class="band-note">fashion-search evaluate · fashion-search track · runs the real service, wired several ways</text>
+
+  <g>
+    <rect x="40" y="840" width="200" height="96" rx="10" class="box"/>
+    <text x="56" y="868" class="h">Test queries</text>
+    <text x="56" y="890" class="t">32 queries, 4 kinds</text>
+    <text x="56" y="910" class="t">relevance rules per query</text>
+    <text x="56" y="928" class="t">eval/queries.toml</text>
+  </g>
+  <g>
+    <rect x="40" y="950" width="200" height="90" rx="10" class="box"/>
+    <text x="56" y="978" class="h">Pipeline versions</text>
+    <text x="56" y="1000" class="t">each adds one change</text>
+    <text x="56" y="1020" class="t">eval/versions.toml</text>
+  </g>
+  <g>
+    <rect x="270" y="880" width="200" height="120" rx="10" class="box"/>
+    <text x="286" y="908" class="h">Evaluate</text>
+    <text x="286" y="931" class="t">baseline: BM25 on raw text</text>
+    <text x="286" y="951" class="t">nDCG@10, precision,</text>
+    <text x="286" y="971" class="t">constraints met, repeats,</text>
+    <text x="286" y="991" class="t">latency p50 / p95</text>
+  </g>
+  <g>
+    <rect x="500" y="840" width="200" height="96" rx="10" class="box"/>
+    <text x="516" y="868" class="h">Report</text>
+    <text x="516" y="890" class="t">docs/evaluation.md</text>
+    <text x="516" y="910" class="t">nDCG@10 0.643 → <tspan class="num">0.849</tspan></text>
+    <text x="516" y="928" class="t">95% CI +0.12 to +0.31</text>
+  </g>
+  <g>
+    <rect x="500" y="950" width="200" height="90" rx="10" class="box"/>
+    <text x="516" y="978" class="h">MLflow</text>
+    <text x="516" y="1000" class="t">one run per version</text>
+    <text x="516" y="1020" class="t">params, metrics, checksums</text>
+  </g>
+  <g>
+    <rect x="730" y="950" width="210" height="90" rx="10" class="box-strong" stroke="#9a5b12"/>
+    <text x="746" y="978" class="h">Stakeholder dashboard</text>
+    <text x="746" y="1000" class="t">customer measures by version</text>
+    <text x="746" y="1020" class="t">docs/dashboard.html</text>
+  </g>
+  <g>
+    <rect x="970" y="840" width="670" height="200" rx="10" fill="#ffffff" stroke="#e6dccb" stroke-dasharray="4 4"/>
+    <text x="988" y="868" class="h">What the shopper gets, keyword search → this service</text>
+    <text x="988" y="900" class="t">Good match in the top 3</text>
+    <text x="1300" y="900" class="num">84% → 100%</text>
+    <text x="988" y="926" class="t">Budget and age requests honoured</text>
+    <text x="1300" y="926" class="num">63% → 97%</text>
+    <text x="988" y="952" class="t">Dead-end searches (nothing usable on page one)</text>
+    <text x="1300" y="952" class="num">6% → 0%</text>
+    <text x="988" y="978" class="t">Same item repeated on page one</text>
+    <text x="1300" y="978" class="num">0.31 → 0.03 per page</text>
+    <text x="988" y="1012" class="t">Measured on 32 test searches with rules written before any results were seen.</text>
+  </g>
+
+  <path d="M240,888 C255,888 255,930 262,930" class="flow" marker-end="url(#arrow)"/>
+  <path d="M240,995 C255,995 255,950 262,950" class="flow" marker-end="url(#arrow)"/>
+  <path d="M470,920 C485,920 485,888 492,888" class="flow" marker-end="url(#arrow)"/>
+  <path d="M470,960 C485,960 485,995 492,995" class="flow" marker-end="url(#arrow)"/>
+  <path d="M700,995 H722" class="flow" marker-end="url(#arrow)"/>
+</svg>

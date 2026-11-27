@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fashion Search</title>
+  <meta name="description" content="Describe what you need in your own words and get matching fashion products.">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="top">
+    <div class="wrap">
+      <a class="brand" href="./">
+        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 7v4c0 5 3.4 8.6 8 10 4.6-1.4 8-5 8-10V7l-8-4Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="m8.5 12 2.4 2.4 4.6-4.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>Fashion Search</span>
+      </a>
+      <nav>
+        <a href="docs" target="_blank" rel="noopener">API</a>
+        <button id="theme" class="ghost" type="button" aria-label="Switch colour theme">Theme</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <h1>Describe what you need.<br><span>We'll find what fits.</span></h1>
+      <p class="sub">Plain sentences work: a budget, who it's for, the occasion. Searching <span id="count">the</span> products of the Amazon Fashion catalog.</p>
+
+      <form id="search" role="search" autocomplete="off">
+        <label class="visually-hidden" for="q">Search</label>
+        <input id="q" name="q" type="search" maxlength="300" placeholder="e.g. rain jacket for a 6-year-old under $40" required>
+        <button type="submit" class="primary">Search</button>
+      </form>
+
+      <div class="controls">
+        <div class="examples" id="examples" aria-label="Example searches"></div>
+        <label class="toggle">
+          <input type="checkbox" id="compare">
+          <span class="track" aria-hidden="true"></span>
+          <span>Compare with keyword search</span>
+        </label>
+      </div>
+    </section>
+
+    <section id="understood" class="understood" hidden aria-live="polite"></section>
+    <section id="results" class="results" aria-live="polite"></section>
+  </main>
+
+  <footer class="wrap foot">
+    Hybrid retrieval: BM25 and sentence embeddings, fused by reciprocal rank. Data: Amazon Reviews 2023, Fashion metadata (McAuley Lab).
+  </footer>
+
+  <template id="card">
+    <article class="card">
+      <a class="media" target="_blank" rel="noopener"><img alt="" loading="lazy" referrerpolicy="no-referrer"></a>
+      <div class="body">
+        <a class="title" target="_blank" rel="noopener"></a>
+        <div class="row">
+          <span class="price"></span>
+          <span class="rating"></span>
+        </div>
+        <div class="tags"></div>
+        <p class="why"></p>
+      </div>
+    </article>
+  </template>
+
+  <script src="app.js"></script>
+</body>
+</html>

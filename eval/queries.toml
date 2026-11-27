@@ -1,0 +1,311 @@
+# Evaluation queries and the rules that decide which products count as relevant.
+#
+# Each query lists `all_of` groups: a product is on topic when its title matches at
+# least one pattern in every group. `none_of` patterns disqualify a title outright.
+# Optional constraints (max_price, min_price, audience) must also hold.
+#
+# Patterns are Python regular expressions, matched case-insensitively against the
+# product title. Audience checks use the title plus Amazon's Department field.
+#
+# These rules were written before any system output was inspected. They are keyword
+# rules, so if they are biased, the bias favours the keyword baseline.
+
+# ---------------------------------------------------------------------------
+# The three queries from the brief
+# ---------------------------------------------------------------------------
+
+[[query]]
+id = "beach-outfit"
+category = "brief"
+text = "I need an outfit to go to the beach this summer"
+all_of = [[
+  '\bswim', 'bikini', 'tankini', 'bathing suit', 'trunks', 'board ?shorts?', 'rash ?guard',
+  'cover[ -]?ups?', 'sarong', 'kaftan', 'caftan', 'sandals?', 'flip[ -]?flops?', 'slides?\b',
+  'sun ?hat', 'straw hat', 'bucket hat', 'sunglasses', 'sun ?dress', 'beach (dress|outfit|shorts|shirt|pants|hat)',
+  'hawaiian', '\bshorts\b', 'tank tops?', 'romper', 'linen',
+]]
+none_of = ['winter', 'fleece', 'thermal', '\bsnow', 'down jacket', '\bwool', 'costume']
+
+[[query]]
+id = "kids-rain-jacket"
+category = "brief"
+text = "Rain jacket for a 6-year-old under $40"
+all_of = [
+  ['\brain', 'waterproof', 'slicker', 'poncho'],
+  ['jacket', 'coat', 'poncho', 'slicker', 'parka', 'windbreaker', 'shell\b'],
+]
+none_of = ['costume', 'boots?\b', 'umbrella']
+audience = "kids"
+max_price = 40
+
+[[query]]
+id = "fall-wedding-guest"
+category = "brief"
+text = "What should I wear to a fall wedding as a guest?"
+all_of = [[
+  '\bdress(es)?\b', 'gown', 'jumpsuit', '\bsuits?\b', 'blazer', 'sport coat', 'tuxedo',
+  'neck ?tie', 'bow ?tie', 'dress shirt', '\bheels\b', 'pumps', 'dress shoes?', 'oxfords?',
+  'loafers?', 'clutch', 'shawl', 'pashmina', 'cocktail', 'formal',
+]]
+none_of = [
+  '\bbride', 'bridal', 'wedding (dress|gown)', 'flower girl', 'garter', '\bveil',
+  'mother of the (bride|groom)', 'costume', 'halloween', 'pajama', 'sleepwear',
+]
+
+# ---------------------------------------------------------------------------
+# Occasion and intent: the shopper describes a situation, not a product
+# ---------------------------------------------------------------------------
+
+[[query]]
+id = "job-interview"
+category = "intent"
+text = "something to wear to a job interview"
+all_of = [[
+  '\bsuits?\b', 'blazer', 'dress shirt', 'dress pants', 'slacks', 'trousers', 'pencil skirt',
+  'sheath', 'oxfords?', 'loafers?', 'pumps', 'neck ?tie', 'button[ -]?(down|up)', 'blouse',
+  'business', 'office', 'work (dress|pants|shirt)', 'formal',
+]]
+none_of = ['costume', 'halloween', 'pajama']
+
+[[query]]
+id = "standing-all-day"
+category = "intent"
+text = "comfortable shoes for standing all day at work"
+all_of = [[
+  'shoes?\b', 'sneakers?', 'clogs?', 'loafers?', '\bflats\b', 'boots?\b', 'slip[ -]?ons?',
+  'oxfords?', 'insoles?',
+]]
+none_of = ['stiletto', 'high heels?', 'slippers?', 'flip[ -]?flops?', 'shoe (bag|horn|charm|lace|clip)']
+
+[[query]]
+id = "mountain-hike"
+category = "intent"
+text = "what to wear for a hike in the mountains"
+all_of = [[
+  '\bhik', 'trail', 'trek', 'outdoor', 'mountain', 'fleece', 'softshell', 'windbreaker',
+  'quick[ -]?dry', 'moisture[ -]?wicking', 'cargo', 'boonie', 'base ?layer',
+]]
+none_of = ['costume', 'heels', 'bikini']
+
+[[query]]
+id = "ski-trip"
+category = "intent"
+text = "keep warm while skiing"
+all_of = [[
+  '\bski', '\bsnow', 'thermal', 'base ?layer', 'fleece', 'insulated', 'winter', 'puffer',
+  'down (jacket|coat)', 'beanie', 'balaclava', 'neck (gaiter|warmer)', 'gloves?', 'mittens?',
+  'wool socks',
+]]
+none_of = ['costume', 'swim']
+
+[[query]]
+id = "sleepover-pajamas"
+category = "intent"
+text = "cute pajamas for a sleepover"
+all_of = [[
+  'pajamas?', 'pyjamas?', '\bpjs?\b', 'sleepwear', 'night ?gown', 'sleep (shirt|set|dress)',
+  'onesie', 'lounge ?(set|wear)', 'night ?shirt', 'nightie',
+]]
+
+[[query]]
+id = "ugly-christmas-sweater"
+category = "intent"
+text = "ugly sweater for a christmas party"
+all_of = [
+  ['sweater', 'jumper', 'cardigan', 'pullover', 'sweatshirt'],
+  ['christmas', 'xmas', 'holiday', 'ugly', 'santa', 'reindeer', '\belf\b', 'snowman', 'festive'],
+]
+
+[[query]]
+id = "music-festival"
+category = "intent"
+text = "outfit for a music festival"
+all_of = [[
+  'festival', '\brave\b', 'boho', 'bohemian', 'crop top', 'fringe', 'sequin', 'bodysuit',
+  'romper', 'bandana', 'fanny pack', 'sunglasses', 'glitter', 'mesh', 'cowboy hat', 'kimono',
+  '\bshorts\b', 'tank tops?',
+]]
+none_of = ['costume', 'winter', 'fleece']
+
+[[query]]
+id = "fishing-dad"
+category = "intent"
+text = "gift for my dad who loves fishing"
+all_of = [['fish', 'angler', '\bbass\b', 'trout', 'lure', 'reel', 'boat']]
+audience = "men"
+
+[[query]]
+id = "neck-warm"
+category = "intent"
+text = "something to keep my neck warm in winter"
+all_of = [[
+  'scarf', 'scarves', 'neck ?warmer', 'neck ?gaiter', 'snood', 'balaclava', 'turtleneck',
+  'mock neck', 'cowl', 'shawl', 'pashmina',
+]]
+
+[[query]]
+id = "marathon"
+category = "intent"
+text = "running gear for a marathon"
+all_of = [[
+  '\brun', 'jogg', 'marathon', 'athletic', 'compression', 'sports? bra', 'dri[ -]?fit',
+  '(moisture|sweat)[ -]?wicking', 'race', 'workout', 'gym', 'sneakers?',
+]]
+none_of = ['costume']
+
+[[query]]
+id = "laptop-bag"
+category = "intent"
+text = "a bag to carry my laptop to the office"
+all_of = [
+  ['laptop', 'computer', 'briefcase', 'messenger', '\btote', 'backpack', '\bwork\b', 'office', 'business', 'commut'],
+  ['\bbags?\b', 'backpack', 'briefcase', '\btote', 'messenger', 'satchel', '\bcase\b', 'sleeve'],
+]
+
+[[query]]
+id = "driving-shades"
+category = "intent"
+text = "shades for driving on sunny days"
+all_of = [['sunglasses', 'sun glasses', 'polarized', '\bshades\b', 'eyewear', 'aviator']]
+
+[[query]]
+id = "lounging"
+category = "intent"
+text = "comfy clothes for lounging at home"
+all_of = [[
+  'lounge', 'sweat ?pants', 'joggers?', 'sweatshirt', 'hoodie', 'pajamas?', 'sleepwear',
+  'tracksuit', 'sweat ?suit', 'slippers?', 'robe', 'house ?(dress|coat)', 'two piece', '2 piece',
+]]
+
+[[query]]
+id = "halloween"
+category = "intent"
+text = "costume for a halloween party"
+all_of = [[
+  'costume', 'halloween', 'cosplay', '\bmask', '\bwigs?\b', 'witch', 'vampire', 'pirate',
+  'zombie', 'skeleton', 'superhero', 'dress[ -]?up',
+]]
+
+# ---------------------------------------------------------------------------
+# Queries with explicit constraints: budget, age, gender
+# ---------------------------------------------------------------------------
+
+[[query]]
+id = "black-dress-30"
+category = "constrained"
+text = "black dress under $30"
+all_of = [['\bdress(es)?\b'], ['black']]
+none_of = ['dress (shirt|shoe|sock|pant|watch|belt|boot)', 'costume']
+max_price = 30
+
+[[query]]
+id = "mens-running-shoes-50"
+category = "constrained"
+text = "men's running shoes under $50"
+all_of = [
+  ['\brun', 'jogg', 'athletic', 'sneakers?', 'trainers?', '\bsport', 'walking', 'gym', 'tennis'],
+  ['shoes?\b', 'sneakers?', 'trainers?', 'runners?'],
+]
+none_of = ['shoe (bag|horn|charm|lace|clip)', 'insoles?']
+audience = "men"
+max_price = 50
+
+[[query]]
+id = "toddler-winter-boots"
+category = "constrained"
+text = "winter boots for a toddler"
+all_of = [
+  ['boots?\b', 'booties'],
+  ['winter', '\bsnow', 'warm', '\bfur', 'fleece', 'insulated', 'waterproof', 'cold'],
+]
+audience = "toddler"
+
+[[query]]
+id = "girl-swimsuit-10"
+category = "constrained"
+text = "swimsuit for a 10 year old girl"
+all_of = [['\bswim', 'bikini', 'tankini', 'bathing suit', 'rash ?guard', 'one[ -]piece', 'beachwear']]
+audience = "girls"
+
+[[query]]
+id = "womens-hiking-boots-100"
+category = "constrained"
+text = "women's waterproof hiking boots under $100"
+all_of = [['\bhik', 'trail', 'trek', 'outdoor', 'mountain'], ['boots?\b', 'shoes?\b']]
+audience = "women"
+max_price = 100
+
+[[query]]
+id = "mens-dress-shirt-20-40"
+category = "constrained"
+text = "men's dress shirt between $20 and $40"
+all_of = [['dress shirt', 'button[ -]?(down|up)', 'oxford shirt', 'formal shirt', 'long sleeve shirt']]
+audience = "men"
+min_price = 20
+max_price = 40
+
+[[query]]
+id = "baby-sun-hat"
+category = "constrained"
+text = "sun hat for a baby"
+all_of = [
+  ['\bhats?\b', '\bcaps?\b', 'bonnet', 'bucket'],
+  ['\bsun\b', 'upf', '\buv\b', 'wide brim', 'summer', 'beach', 'bucket'],
+]
+audience = "baby"
+
+[[query]]
+id = "gold-hoops-25"
+category = "constrained"
+text = "gold hoop earrings under $25"
+all_of = [['hoop'], ['earrings?'], ['gold']]
+max_price = 25
+
+[[query]]
+id = "son-gloves-20"
+category = "constrained"
+text = "warm gloves for my son under $20"
+all_of = [['gloves?', 'mittens?']]
+none_of = ['costume', 'boxing', 'garden']
+audience = "boys"
+max_price = 20
+
+# ---------------------------------------------------------------------------
+# Plain keyword queries, where a keyword engine should already do well
+# ---------------------------------------------------------------------------
+
+[[query]]
+id = "t-shirt"
+category = "keyword"
+text = "t-shirt"
+all_of = [['t[ -]?shirts?', '\btees?\b']]
+
+[[query]]
+id = "shorts"
+category = "keyword"
+text = "shorts"
+all_of = [['\bshorts\b', 'board ?shorts', '\btrunks\b']]
+
+[[query]]
+id = "leather-belt"
+category = "keyword"
+text = "leather belt"
+all_of = [['\bbelts?\b'], ['leather']]
+
+[[query]]
+id = "silver-necklace"
+category = "keyword"
+text = "silver necklace"
+all_of = [['necklace', 'pendant', '\bchain\b'], ['silver', 'sterling', '\b925\b']]
+
+[[query]]
+id = "yoga-pants"
+category = "keyword"
+text = "yoga pants"
+all_of = [['yoga', 'leggings?', 'workout'], ['pants', 'leggings?', 'tights', 'capris?', 'joggers?']]
+
+[[query]]
+id = "baseball-cap"
+category = "keyword"
+text = "baseball cap"
+all_of = [['\bcaps?\b', '\bhats?\b'], ['baseball', 'trucker', 'snapback', 'dad hat', 'adjustable', 'ball cap']]

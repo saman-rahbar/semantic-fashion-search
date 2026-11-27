@@ -1,0 +1,53 @@
+# Pipeline versions, each adding one change to the one before.
+#
+# `fashion-search track` rebuilds every version from this file, scores it on
+# eval/queries.toml and logs it to MLflow. Any row can be reproduced from
+# configuration alone; no old checkout is needed.
+#
+# variant        one of the names in src/fashion_search/container.py
+# embedded_text  "title" or "title+bullets": what the embedding model reads
+# settings       overrides of Settings fields, so a version keeps its own knobs
+#                even after the defaults in config.py move on
+
+[[version]]
+version = "0.1"
+title = "Keyword search"
+change = "BM25 over the words the shopper typed. This is the baseline the brief asks us to beat."
+variant = "keyword"
+
+[[version]]
+version = "0.2"
+title = "Reads budget and audience"
+change = "Price, age and gender phrases become hard filters instead of search words."
+variant = "keyword+parse"
+
+[[version]]
+version = "0.3"
+title = "Adds meaning-based retrieval"
+change = "Sentence embeddings of title and bullet points, fused with BM25 by reciprocal rank fusion."
+variant = "hybrid"
+embedded_text = "title+bullets"
+
+[[version]]
+version = "0.4"
+title = "Hides colour and size repeats"
+change = "A result within cosine 0.95 of a higher-ranked result is skipped."
+variant = "hybrid+dedup"
+embedded_text = "title+bullets"
+settings = { duplicate_threshold = 0.95 }
+
+[[version]]
+version = "0.5"
+title = "Embeds titles only"
+change = "Bullet points diluted the embedding, so the embedding model now reads the title alone."
+variant = "hybrid+dedup"
+embedded_text = "title"
+settings = { duplicate_threshold = 0.95 }
+
+[[version]]
+version = "1.0"
+title = "Re-measured duplicate threshold"
+change = "On title embeddings, colour and size variants start at cosine 0.92, so the threshold moved there."
+variant = "hybrid+dedup"
+embedded_text = "title"
+settings = { duplicate_threshold = 0.92 }

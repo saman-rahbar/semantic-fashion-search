@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Search Quality Dashboard</title>
+<style>
+  :root {
+    color-scheme: light;
+    --surface-0: #f4f3f0;
+    --surface-1: #fcfcfb;
+    --border: #e2e0da;
+    --grid: #ebe9e4;
+    --text-primary: #0b0b0b;
+    --text-secondary: #52514e;
+    --text-muted: #7a7974;
+    --series-1: #2a78d6;
+    --series-1-soft: #86b6ef;
+    --good: #006300;
+    --critical: #b52f2f;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --surface-0: #121211;
+      --surface-1: #1a1a19;
+      --border: #2e2e2b;
+      --grid: #2a2a27;
+      --text-primary: #f0efec;
+      --text-secondary: #c3c2b7;
+      --text-muted: #8f8e86;
+      --series-1: #3987e5;
+      --series-1-soft: #1c5cab;
+      --good: #0ca30c;
+      --critical: #e66767;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --surface-0: #121211;
+    --surface-1: #1a1a19;
+    --border: #2e2e2b;
+    --grid: #2a2a27;
+    --text-primary: #f0efec;
+    --text-secondary: #c3c2b7;
+    --text-muted: #8f8e86;
+    --series-1: #3987e5;
+    --series-1-soft: #1c5cab;
+    --good: #0ca30c;
+    --critical: #e66767;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--surface-0);
+    color: var(--text-primary);
+    font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+  }
+  main { max-width: 1120px; margin: 0 auto; padding: 32px 16px 56px; }
+  header h1 { font-size: 26px; margin: 0 0 6px; letter-spacing: -0.01em; }
+  header p { margin: 0; color: var(--text-secondary); max-width: 760px; }
+  .meta { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    font-size: 12px; color: var(--text-secondary); background: var(--surface-1);
+    border: 1px solid var(--border); border-radius: 999px; padding: 3px 10px;
+  }
+  h2 { font-size: 17px; margin: 40px 0 4px; }
+  .lede { color: var(--text-secondary); margin: 0 0 16px; font-size: 14px; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; margin-top: 24px; }
+  .tile {
+    background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px;
+  }
+  .tile .label { font-size: 13px; color: var(--text-secondary); }
+  .tile .value { font-size: 32px; font-weight: 650; letter-spacing: -0.02em; margin: 4px 0 2px; font-variant-numeric: tabular-nums; }
+  .tile .unit { font-size: 15px; font-weight: 500; color: var(--text-secondary); margin-left: 3px; }
+  .tile .delta { font-size: 13px; font-variant-numeric: tabular-nums; }
+  .delta.better { color: var(--good); }
+  .delta.worse { color: var(--critical); }
+  .delta.same { color: var(--text-muted); }
+  .tile .question { font-size: 12.5px; color: var(--text-muted); margin-top: 8px; }
+  .charts { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 12px; }
+  .chart { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px 8px; position: relative; }
+  .chart h3 { font-size: 14px; margin: 0; }
+  .chart .sub { font-size: 12px; color: var(--text-muted); margin: 2px 0 6px; }
+  .chart svg { width: 100%; height: auto; max-height: 190px; display: block; overflow: visible; }
+  .chart text { fill: var(--text-muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+  .chart .value-label { fill: var(--text-primary); font-weight: 600; }
+  .chart .bar { fill: var(--series-1); }
+  .chart .bar.earlier { fill: var(--series-1-soft); }
+  .chart .hit { fill: transparent; cursor: default; }
+  .chart .hit:focus { outline: none; }
+  .chart .hit:focus + .bar, .chart .hit:hover + .bar { opacity: 0.85; }
+  .gridline { stroke: var(--grid); stroke-width: 1; }
+  .baseline { stroke: var(--text-muted); stroke-width: 1; }
+  .tooltip {
+    position: absolute; pointer-events: none; background: var(--text-primary); color: var(--surface-1);
+    font-size: 12px; padding: 6px 9px; border-radius: 6px; white-space: nowrap; transform: translate(-50%, -110%);
+    opacity: 0; transition: opacity 80ms;
+  }
+  .tooltip.on { opacity: 1; }
+  table { width: 100%; border-collapse: collapse; background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; font-size: 13.5px; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { font-weight: 600; color: var(--text-secondary); font-size: 12.5px; background: var(--surface-0); }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  tr:last-child td { border-bottom: none; }
+  .scroll { overflow-x: auto; border-radius: 12px; }
+  code { font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--text-secondary); word-break: break-all; }
+  .theme { position: fixed; top: 12px; right: 12px; }
+  .theme button {
+    font: inherit; font-size: 12px; color: var(--text-secondary); background: var(--surface-1);
+    border: 1px solid var(--border); border-radius: 999px; padding: 4px 10px; cursor: pointer;
+  }
+  footer { margin-top: 40px; color: var(--text-muted); font-size: 12.5px; }
+</style>
+</head>
+<body>
+<div class="theme"><button id="theme" type="button" aria-label="Switch colour theme">Theme</button></div>
+<main>
+  <header>
+    <h1>Search quality, version by version</h1>
+    <p id="intro"></p>
+    <div class="meta" id="meta"></div>
+  </header>
+
+  <section aria-labelledby="now">
+    <h2 id="now">Where the current version stands</h2>
+    <p class="lede" id="now-lede"></p>
+    <div class="tiles" id="tiles"></div>
+  </section>
+
+  <section aria-labelledby="trend">
+    <h2 id="trend">What each change bought</h2>
+    <p class="lede">One chart per customer measure. Each bar is a version; each version adds one change to the one before. Hover or focus a bar for its value.</p>
+    <div class="charts" id="charts"></div>
+  </section>
+
+  <section aria-labelledby="versions-h">
+    <h2 id="versions-h">Versions</h2>
+    <p class="lede">Every row is an MLflow run. Rebuild any of them with <code>fashion-search track</code>; the configuration lives in <code>eval/versions.toml</code>.</p>
+    <div class="scroll"><table id="versions"></table></div>
+  </section>
+
+  <section aria-labelledby="map-h">
+    <h2 id="map-h">How the customer measures map to engineering metrics</h2>
+    <div class="scroll"><table id="mapping"></table></div>
+  </section>
+
+  <section aria-labelledby="eng-h">
+    <h2 id="eng-h">Engineering detail</h2>
+    <p class="lede">nDCG@10 overall and by query type, as reported in <code>docs/evaluation.md</code>.</p>
+    <div class="scroll"><table id="engineering"></table></div>
+  </section>
+
+  <footer>
+    <div id="provenance"></div>
+  </footer>
+</main>
+
+<script>
+const DATA = /*__DASHBOARD_DATA__*/null;
+
+const el = (tag, attrs = {}, text) => {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+  if (text !== undefined) node.textContent = text;
+  return node;
+};
+const svgEl = (tag, attrs = {}) => {
+  const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+  return node;
+};
+const fmt = (kpi, value) => {
+  if (kpi.unit === "%") return `${value.toFixed(0)}`;
+  if (kpi.unit === "ms") return value < 10 ? value.toFixed(1) : value.toFixed(0);
+  return value.toFixed(1);
+};
+const unitText = (kpi) => (kpi.unit === "%" ? "%" : kpi.unit === "ms" ? " ms" : ` ${kpi.unit}`);
+
+function render() {
+  const versions = DATA.versions;
+  const first = versions[0];
+  const last = versions[versions.length - 1];
+  const prov = DATA.provenance;
+
+  document.getElementById("intro").textContent =
+    `${versions.length} versions of the fashion search pipeline, scored on the same test searches. ` +
+    `Version ${first.version} is plain keyword search; version ${last.version} is what ships.`;
+  const meta = document.getElementById("meta");
+  [
+    `${Number(prov.catalog_products).toLocaleString()} products`,
+    `commit ${prov.git_commit}`,
+    `generated ${DATA.generated_at.slice(0, 10)}`,
+    `MLflow run ${String(prov.mlflow_parent_run).slice(0, 8)}`,
+  ].forEach((t) => meta.append(el("span", { class: "chip" }, t)));
+
+  document.getElementById("now-lede").textContent =
+    `Version ${last.version} (${last.title}) compared with version ${first.version} (${first.title}).`;
+
+  const tiles = document.getElementById("tiles");
+  for (const kpi of DATA.kpis) {
+    const now = last.kpis[kpi.key];
+    const then = first.kpis[kpi.key];
+    const diff = now - then;
+    const improved = kpi.higher_is_better ? diff > 0 : diff < 0;
+    const tile = el("div", { class: "tile" });
+    tile.append(el("div", { class: "label" }, kpi.label));
+    const value = el("div", { class: "value" }, fmt(kpi, now));
+    value.append(el("span", { class: "unit" }, unitText(kpi).trim()));
+    tile.append(value);
+    let deltaText;
+    let cls;
+    if (kpi.key === "p95_response_ms") {
+      deltaText = `budget ${DATA.latency_budget_ms.toLocaleString()} ms · ${now <= DATA.latency_budget_ms ? "✓ within" : "✗ over"}`;
+      cls = now <= DATA.latency_budget_ms ? "better" : "worse";
+    } else if (Math.abs(diff) < 1e-9) {
+      deltaText = "no change from keyword search";
+      cls = "same";
+    } else {
+      const amount = kpi.unit === "%" ? `${Math.abs(diff).toFixed(0)} pts` : Math.abs(diff).toFixed(1);
+      deltaText = `${improved ? "▲ better" : "▼ worse"} by ${amount} than keyword search`;
+      cls = improved ? "better" : "worse";
+    }
+    tile.append(el("div", { class: `delta ${cls}` }, deltaText));
+    tile.append(el("div", { class: "question" }, kpi.question));
+    tiles.append(tile);
+  }
+
+  const charts = document.getElementById("charts");
+  for (const kpi of DATA.kpis) charts.append(barChart(kpi, versions));
+
+  const vt = document.getElementById("versions");
+  const head = el("tr");
+  ["Version", "What changed", ...DATA.kpis.map((k) => k.label), "MLflow run"].forEach((h, i) =>
+    head.append(el("th", i >= 2 ? { class: "num" } : {}, h)),
+  );
+  vt.append(head);
+  for (const v of versions) {
+    const tr = el("tr");
+    tr.append(el("td", {}, `${v.version} · ${v.title}`));
+    tr.append(el("td", {}, v.change));
+    for (const kpi of DATA.kpis) tr.append(el("td", { class: "num" }, fmt(kpi, v.kpis[kpi.key]) + unitText(kpi)));
+    const run = el("td", { class: "num" });
+    run.append(el("code", {}, v.run_id ? v.run_id.slice(0, 12) : "not logged"));
+    tr.append(run);
+    vt.append(tr);
+  }
+
+  const mt = document.getElementById("mapping");
+  const mh = el("tr");
+  ["Customer question", "Measure", "Computed from", "Better when"].forEach((h) => mh.append(el("th", {}, h)));
+  mt.append(mh);
+  for (const kpi of DATA.kpis) {
+    const tr = el("tr");
+    tr.append(el("td", {}, kpi.question));
+    tr.append(el("td", {}, kpi.label));
+    tr.append(el("td", {}, kpi.source));
+    tr.append(el("td", {}, kpi.higher_is_better ? "higher" : "lower"));
+    mt.append(tr);
+  }
+
+  const et = document.getElementById("engineering");
+  const cats = Object.keys(last.engineering.by_category);
+  const eh = el("tr");
+  ["Version", "nDCG@10", "Precision@10", "Distinct relevant@10", ...cats.map((c) => `nDCG ${c}`), "p50 ms", "p95 ms"].forEach(
+    (h, i) => eh.append(el("th", i ? { class: "num" } : {}, h)),
+  );
+  et.append(eh);
+  for (const v of versions) {
+    const e = v.engineering;
+    const tr = el("tr");
+    tr.append(el("td", {}, `${v.version} · ${v.variant}${v.embedded_text === "title+bullets" ? " (title + bullets)" : ""}`));
+    [e.ndcg_at_10, e.precision_at_10, e.distinct_precision_at_10, ...cats.map((c) => e.by_category[c])].forEach((x) =>
+      tr.append(el("td", { class: "num" }, Number(x).toFixed(3))),
+    );
+    tr.append(el("td", { class: "num" }, Number(e.latency_p50_ms).toFixed(1)));
+    tr.append(el("td", { class: "num" }, Number(e.latency_p95_ms).toFixed(1)));
+    et.append(tr);
+  }
+
+  const p = document.getElementById("provenance");
+  p.append(el("p", {}, "Reproducibility record for this page:"));
+  const list = el("table");
+  for (const [k, v] of Object.entries(prov)) {
+    const tr = el("tr");
+    tr.append(el("td", {}, k.replaceAll("_", " ")));
+    const td = el("td");
+    td.append(el("code", {}, String(v)));
+    tr.append(td);
+    list.append(tr);
+  }
+  p.append(list);
+}
+
+function barChart(kpi, versions) {
+  const box = el("figure", { class: "chart" });
+  box.style.margin = "0";
+  box.append(el("h3", {}, kpi.label));
+  box.append(el("p", { class: "sub" }, `${kpi.higher_is_better ? "Higher" : "Lower"} is better · ${kpi.source}`));
+
+  const W = 320, H = 150, left = 34, right = 8, top = 16, bottom = 22;
+  const values = versions.map((v) => v.kpis[kpi.key]);
+  const max = kpi.unit === "%" ? 100 : kpi.unit === "of 10" ? 10 : Math.max(...values) * 1.25 || 1;
+  const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": `${kpi.label} by version` });
+  const y = (v) => top + (H - top - bottom) * (1 - v / max);
+  const ticks = [0, max / 2, max];
+  for (const t of ticks) {
+    svg.append(svgEl("line", { x1: left, x2: W - right, y1: y(t), y2: y(t), class: t === 0 ? "baseline" : "gridline" }));
+    const label = svgEl("text", { x: left - 6, y: y(t) + 3.5, "text-anchor": "end" });
+    label.textContent = kpi.unit === "%" ? `${t}%` : t < 10 && t % 1 ? t.toFixed(1) : `${Math.round(t)}`;
+    svg.append(label);
+  }
+  const band = (W - left - right) / versions.length;
+  const barW = Math.min(30, band * 0.56);
+  const tip = el("div", { class: "tooltip", role: "status" });
+  versions.forEach((v, i) => {
+    const value = values[i];
+    const cx = left + band * i + band / 2;
+    const x = cx - barW / 2;
+    const yTop = y(value);
+    const h = Math.max(0, y(0) - yTop);
+    const r = Math.min(4, h);
+    const d = `M${x},${y(0)} V${yTop + r} Q${x},${yTop} ${x + r},${yTop} H${x + barW - r} Q${x + barW},${yTop} ${x + barW},${yTop + r} V${y(0)} Z`;
+    const hit = svgEl("rect", {
+      x: left + band * i, y: top, width: band, height: H - top - bottom, class: "hit", tabindex: "0",
+      "aria-label": `Version ${v.version}, ${v.title}: ${fmt(kpi, value)}${unitText(kpi)}`,
+    });
+    const bar = svgEl("path", { d, class: i === versions.length - 1 ? "bar" : "bar earlier" });
+    const show = () => {
+      const rect = svg.getBoundingClientRect();
+      const scale = rect.width / W;
+      tip.textContent = `v${v.version} ${v.title}: ${fmt(kpi, value)}${unitText(kpi)}`;
+      tip.style.left = `${16 + cx * scale}px`;
+      tip.style.top = `${box.querySelector("svg").offsetTop + yTop * scale}px`;
+      tip.classList.add("on");
+    };
+    const hide = () => tip.classList.remove("on");
+    hit.addEventListener("mouseenter", show);
+    hit.addEventListener("focus", show);
+    hit.addEventListener("mouseleave", hide);
+    hit.addEventListener("blur", hide);
+    svg.append(hit, bar);
+    const tick = svgEl("text", { x: cx, y: H - 6, "text-anchor": "middle" });
+    tick.textContent = `v${v.version}`;
+    svg.append(tick);
+    if (i === 0 || i === versions.length - 1) {
+      const lbl = svgEl("text", { x: cx, y: yTop - 5, "text-anchor": "middle", class: "value-label" });
+      lbl.textContent = fmt(kpi, value) + (kpi.unit === "%" ? "%" : "");
+      svg.append(lbl);
+    }
+  });
+  box.append(svg, tip);
+  return box;
+}
+
+const themeButton = document.getElementById("theme");
+themeButton.addEventListener("click", () => {
+  const root = document.documentElement;
+  const dark = root.dataset.theme
+    ? root.dataset.theme === "dark"
+    : window.matchMedia("(prefers-color-scheme: dark)").matches;
+  root.dataset.theme = dark ? "light" : "dark";
+});
+
+if (DATA) render();
+else document.getElementById("intro").textContent = "No data yet. Run `fashion-search track` to fill this page.";
+</script>
+</body>
+</html>

@@ -1,0 +1,156 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1680 1020" width="1680" height="1020" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#5f6672"/>
+    </marker>
+    <marker id="open" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" orient="auto-start-reverse">
+      <path d="M1,1 L11,6 L1,11 z" fill="#ffffff" stroke="#5f6672" stroke-width="1.2"/>
+    </marker>
+    <style>
+      .title { font-size: 26px; font-weight: 700; fill: #101114; letter-spacing: -0.01em; }
+      .subtitle { font-size: 15px; fill: #5b5f66; }
+      .label { font-size: 12.5px; font-weight: 700; letter-spacing: 0.09em; }
+      .box { fill: #ffffff; stroke: #cdd2d9; stroke-width: 1.2; }
+      .proto { fill: #f7f9fc; stroke: #2a5ea8; stroke-width: 1.4; stroke-dasharray: 6 4; }
+      .h { font-size: 15px; font-weight: 650; fill: #111318; }
+      .m { font-size: 12.5px; fill: #2a5ea8; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+      .t { font-size: 12.5px; fill: #555a62; }
+      .k { font-size: 12.5px; font-weight: 650; fill: #111318; }
+      .flow { stroke: #5f6672; stroke-width: 1.5; fill: none; }
+      .impl { stroke: #5f6672; stroke-width: 1.3; fill: none; stroke-dasharray: 4 3; }
+      .edge { font-size: 11.5px; fill: #6b7079; }
+    </style>
+  </defs>
+
+  <rect width="1680" height="1020" fill="#ffffff"/>
+  <text x="40" y="52" class="title">Inside the service: small interfaces, one place that wires them</text>
+  <text x="40" y="80" class="subtitle">The search pipeline only knows three one-method interfaces. Swapping BM25, the embedding model or the parser means a new class and one line in the composition root.</text>
+
+  <!-- Callers -->
+  <text x="40" y="128" class="label" fill="#9a5b12">CALLERS</text>
+  <rect x="40" y="142" width="300" height="78" rx="10" class="box"/>
+  <text x="56" y="168" class="h">api.py</text>
+  <text x="56" y="190" class="m">GET /api/search · /api/health</text>
+  <text x="56" y="208" class="t">FastAPI, demo page, OpenAPI docs</text>
+  <rect x="360" y="142" width="300" height="78" rx="10" class="box"/>
+  <text x="376" y="168" class="h">cli.py</text>
+  <text x="376" y="190" class="m">build · search · serve</text>
+  <text x="376" y="208" class="m">evaluate · track</text>
+  <rect x="680" y="142" width="300" height="78" rx="10" class="box"/>
+  <text x="696" y="168" class="h">evaluation/</text>
+  <text x="696" y="190" class="t">runner: metrics and report</text>
+  <text x="696" y="208" class="t">tracking: MLflow and dashboard</text>
+
+  <!-- Composition root -->
+  <text x="40" y="270" class="label" fill="#9a5b12">COMPOSITION ROOT</text>
+  <rect x="40" y="284" width="340" height="300" rx="10" class="box" stroke="#9a5b12" stroke-width="2"/>
+  <text x="56" y="312" class="h">container.py</text>
+  <text x="56" y="334" class="t">loads the index once, then builds a</text>
+  <text x="56" y="352" class="t">SearchService for each named variant:</text>
+  <text x="56" y="382" class="m">keyword</text>
+  <text x="176" y="382" class="t">BM25, raw query</text>
+  <text x="56" y="406" class="m">keyword+parse</text>
+  <text x="176" y="406" class="t">+ constraints</text>
+  <text x="56" y="430" class="m">semantic</text>
+  <text x="176" y="430" class="t">embeddings only</text>
+  <text x="56" y="454" class="m">hybrid</text>
+  <text x="176" y="454" class="t">both, fused</text>
+  <text x="56" y="478" class="m">hybrid+dedup</text>
+  <text x="176" y="478" class="t">+ variant collapse</text>
+  <text x="56" y="512" class="t">The baseline and the shipped system</text>
+  <text x="56" y="530" class="t">are the same class wired differently,</text>
+  <text x="56" y="548" class="t">which keeps the comparison fair.</text>
+  <text x="56" y="570" class="t">Settings come from config.py and env vars.</text>
+
+  <!-- Service -->
+  <text x="430" y="270" class="label" fill="#1d7a3e">PIPELINE</text>
+  <rect x="430" y="284" width="420" height="300" rx="10" class="box" stroke="#1d7a3e" stroke-width="2"/>
+  <text x="448" y="312" class="h">SearchService</text>
+  <text x="448" y="334" class="m">search(query, limit) → SearchResult</text>
+  <text x="448" y="368" class="k">1</text><text x="468" y="368" class="t">parser.parse(query) → text + Filters</text>
+  <text x="448" y="394" class="k">2</text><text x="468" y="394" class="t">CatalogFilter.mask(filters) → allowed rows</text>
+  <text x="448" y="420" class="k">3</text><text x="468" y="420" class="t">each retriever.retrieve(text, 100, allowed)</text>
+  <text x="448" y="446" class="k">4</text><text x="468" y="446" class="t">reciprocal_rank_fusion(rankings, k = 60)</text>
+  <text x="448" y="472" class="k">5</text><text x="468" y="472" class="t">collapse_duplicates(fused, threshold = 0.92)</text>
+  <text x="448" y="498" class="k">6</text><text x="468" y="498" class="t">explain each hit: ranks and matched words</text>
+  <text x="448" y="534" class="t">No I/O, no globals, no knowledge of which</text>
+  <text x="448" y="552" class="t">retrievers exist. 100% line coverage in tests.</text>
+
+  <!-- Protocols -->
+  <text x="910" y="270" class="label" fill="#2a5ea8">INTERFACES</text>
+  <rect x="910" y="284" width="300" height="84" rx="10" class="proto"/>
+  <text x="926" y="310" class="h">QueryParser</text>
+  <text x="926" y="334" class="m">parse(query) → ParsedQuery</text>
+  <text x="926" y="354" class="t">query_parser.py</text>
+  <rect x="910" y="392" width="300" height="84" rx="10" class="proto"/>
+  <text x="926" y="418" class="h">Retriever</text>
+  <text x="926" y="442" class="m">retrieve(text, k, allowed) → Ranked</text>
+  <text x="926" y="462" class="t">retrievers.py</text>
+  <rect x="910" y="500" width="300" height="84" rx="10" class="proto"/>
+  <text x="926" y="526" class="h">Encoder</text>
+  <text x="926" y="550" class="m">encode(texts) → unit vectors</text>
+  <text x="926" y="570" class="t">embeddings.py</text>
+
+  <!-- Implementations -->
+  <text x="1270" y="270" class="label" fill="#5f6672">IMPLEMENTATIONS</text>
+  <rect x="1270" y="284" width="370" height="84" rx="10" class="box"/>
+  <text x="1286" y="310" class="h">RuleBasedParser · PassthroughParser</text>
+  <text x="1286" y="332" class="t">regular expressions for price, age, gender;</text>
+  <text x="1286" y="350" class="t">passthrough is the keyword baseline</text>
+  <rect x="1270" y="392" width="370" height="84" rx="10" class="box"/>
+  <text x="1286" y="418" class="h">KeywordRetriever · SemanticRetriever</text>
+  <text x="1286" y="440" class="t">BM25 over a sparse weight matrix;</text>
+  <text x="1286" y="458" class="t">exact cosine over a dense matrix</text>
+  <rect x="1270" y="500" width="370" height="84" rx="10" class="box"/>
+  <text x="1286" y="526" class="h">OnnxEncoder · HashingEncoder (tests)</text>
+  <text x="1286" y="548" class="t">MiniLM-L6 with mean pooling on CPU;</text>
+  <text x="1286" y="566" class="t">a 64-bucket stand-in keeps tests offline</text>
+
+  <!-- arrows -->
+  <path d="M190,220 C190,250 270,250 270,276" class="flow" marker-end="url(#arrow)"/>
+  <path d="M510,220 C510,250 310,250 310,276" class="flow" marker-end="url(#arrow)"/>
+  <path d="M830,220 C830,252 350,252 350,276" class="flow" marker-end="url(#arrow)"/>
+  <path d="M380,434 H422" class="flow" marker-end="url(#arrow)"/>
+  <text x="386" y="424" class="edge">builds</text>
+  <path d="M850,326 H902" class="flow" marker-end="url(#arrow)"/>
+  <path d="M850,434 H902" class="flow" marker-end="url(#arrow)"/>
+  <text x="856" y="320" class="edge">uses</text>
+  <path d="M1060,476 V492" class="flow" marker-end="url(#arrow)"/>
+  <text x="1068" y="489" class="edge">semantic retriever uses</text>
+  <path d="M1270,326 H1218" class="impl" marker-end="url(#open)"/>
+  <path d="M1270,434 H1218" class="impl" marker-end="url(#open)"/>
+  <path d="M1270,542 H1218" class="impl" marker-end="url(#open)"/>
+  <text x="1222" y="378" class="edge">implements</text>
+
+  <!-- Domain -->
+  <text x="40" y="636" class="label" fill="#5f6672">DATA TYPES · models.py, frozen dataclasses</text>
+  <rect x="40" y="650" width="300" height="70" rx="10" class="box"/>
+  <text x="56" y="676" class="h">Product</text>
+  <text x="56" y="698" class="t">id, title, price, rating, audience, image</text>
+  <rect x="360" y="650" width="300" height="70" rx="10" class="box"/>
+  <text x="376" y="676" class="h">Filters · ParsedQuery</text>
+  <text x="376" y="698" class="t">price range, audiences; text to match</text>
+  <rect x="680" y="650" width="300" height="70" rx="10" class="box"/>
+  <text x="696" y="676" class="h">Hit · SearchResult</text>
+  <text x="696" y="698" class="t">product, score, ranks, matched words</text>
+  <rect x="1000" y="650" width="300" height="70" rx="10" class="box"/>
+  <text x="1016" y="676" class="h">Ranked</text>
+  <text x="1016" y="698" class="t">row ids and scores, best first</text>
+  <rect x="1320" y="650" width="320" height="70" rx="10" class="box"/>
+  <text x="1336" y="676" class="h">Audience</text>
+  <text x="1336" y="698" class="t">women, men, unisex, girls, boys, kids, baby</text>
+
+  <!-- SOLID -->
+  <text x="40" y="772" class="label" fill="#5f6672">HOW THE DESIGN MAPS TO SOLID</text>
+  <rect x="40" y="786" width="1600" height="206" rx="12" fill="#f7f7f5" stroke="#e4e3de"/>
+  <text x="64" y="822" class="k">Single responsibility</text>
+  <text x="300" y="822" class="t">One module per job: catalog cleaning, parsing, retrieval, ranking, filtering, HTTP, CLI, evaluation. Each fits on a screen or two.</text>
+  <text x="64" y="856" class="k">Open / closed</text>
+  <text x="300" y="856" class="t">A new retriever (a cross-encoder, a vector database) is a new class plus one entry in VARIANTS. SearchService does not change.</text>
+  <text x="64" y="890" class="k">Liskov substitution</text>
+  <text x="300" y="890" class="t">Every Retriever returns the same Ranked shape and honours the same mask, so fusion treats BM25 and embeddings identically.</text>
+  <text x="64" y="924" class="k">Interface segregation</text>
+  <text x="300" y="924" class="t">Three protocols with one method each. The service never sees save(), load() or model details it does not use.</text>
+  <text x="64" y="958" class="k">Dependency inversion</text>
+  <text x="300" y="958" class="t">SearchService, the index builder and the loader take their collaborators as arguments; only container.py and cli.py name concrete classes.</text>
+</svg>
