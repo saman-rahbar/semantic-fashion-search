@@ -1,4 +1,4 @@
-"""Combining and re-ordering candidate lists."""
+"""Merge the keyword and meaning rankings into one list, then drop repeated products."""
 
 from __future__ import annotations
 

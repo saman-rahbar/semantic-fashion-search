@@ -1,4 +1,4 @@
-"""Ranking metrics with binary relevance, plus a paired bootstrap for differences."""
+"""How good a ranked list is (precision, nDCG), and how sure we can be that one version beats another."""
 
 from __future__ import annotations
 

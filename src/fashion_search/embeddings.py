@@ -1,7 +1,8 @@
-"""Sentence embeddings, computed locally with ONNX Runtime.
+"""Turn text into embeddings: lists of numbers where similar meanings sit close together.
 
-The service never calls a hosted model. Encoding runs in-process on CPU: about 3,000
-product texts per second while indexing and under a millisecond per query.
+The model runs inside the service on the CPU, so no request ever leaves the server.
+It embeds roughly a thousand product titles a second while indexing and one query in
+under a millisecond.
 """
 
 from __future__ import annotations

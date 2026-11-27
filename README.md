@@ -1,22 +1,38 @@
 # Semantic Fashion Search
 
-Type what you need in plain English, such as *"rain jacket for a 6-year-old under $40"*, and get products that fit. The service reads the budget and who the item is for, enforces both, and ranks 49,337 Amazon Fashion products by meaning as well as by keywords. Every result says why it was chosen.
+Shoppers describe what they need in their own words. This service finds the products that fit.
 
-![Demo: a shopper searches in plain English and compares the result with keyword search](docs/images/demo.gif)
+![A shopper types a request in plain English, then compares the result with keyword search](docs/images/demo.gif)
 
-| What a shopper sees | Keyword search today | This service |
+## In plain words
+
+**The problem.** Most online shops search like a filing clerk: they look for the exact words you typed. Ask for *"a rain jacket for a 6-year-old under $40"* and keyword search notices "6", "year" and "old", then shows baseball socks labelled for ages 4 to 20. It never understood that you set a budget and that the jacket is for a child.
+
+**What this service does instead.** It reads the request the way a good shop assistant would:
+
+1. **It picks out the rules.** A budget of $40, and that the item is for a child. Products that break a rule are never shown.
+2. **It searches two ways at once.** By the words in the request, and by what the request means, so *"shades"* finds sunglasses and *"something to keep my neck warm"* finds scarves.
+3. **It puts first what both searches agree on.**
+4. **It drops repeats.** Amazon lists one jacket in four colours as four products; the page shows it once, so ten results are ten real choices.
+5. **It says why.** Each result shows the words it matched and how well it fits the meaning.
+
+**Does it work?** We tested 32 realistic requests, including the three from the brief, against keyword search:
+
+| What a shopper experiences | Keyword search | This service |
 |---|---:|---:|
-| A good match in the top 3 results | 84% | **100%** |
-| Budget and age requests respected | 63% | **97%** |
-| Searches with nothing usable on page one | 6% | **0%** |
-| The same item repeated on page one | 0.31 per page | **0.03** |
-| Response time, 95th percentile over HTTP | 1.2 ms | **3.6 ms** |
+| A good match among the first 3 results | 84% of searches | **100%** |
+| Budget and age respected in the results | 63% of results | **97%** |
+| Searches where page one has nothing usable | 6% | **0%** |
+| Results that fit the request, first page | 63% | **83%** |
+| Speed: 95 of 100 searches finish within | 1.2 ms | **3.6 ms** |
 
-Measured on 32 test searches, including the three in the brief, with relevance rules written before any results were seen. The ranking metric nDCG@10 goes from 0.643 to 0.849 (95% bootstrap interval for the gain: +0.12 to +0.31). Full report in [docs/evaluation.md](docs/evaluation.md).
+The target was 1.5 seconds per search; this is about 400 times faster. It runs on an ordinary server with a small open-source language model, so there is no paid service behind it and no cost per search.
 
-## Quick start
+**What it does not do yet.** It does not match a child's age to a clothing size, it treats "outfit" as one kind of item rather than a set (a dress, sandals and a hat), and it does not yet favour products with many good reviews. The [limitations](#limitations-and-next-steps) section lists what would fix each.
 
-Needs Python 3.11 to 3.13 and about 1.5 GB of disk. With [uv](https://docs.astral.sh/uv/):
+## Try it
+
+You need Python 3.11 to 3.13, [uv](https://docs.astral.sh/uv/) and about 1.5 GB of disk. Three commands:
 
 ```bash
 make install
@@ -30,10 +46,14 @@ make build
 make serve
 ```
 
-Then open http://127.0.0.1:8000. `make build` downloads the dataset (224 MB) and the embedding model (83 MB), checks both against pinned SHA-256 checksums and builds the index in about 70 seconds. If you already have `meta_Amazon_Fashion.jsonl.gz`, pass it in and skip the download: `uv run fashion-search build --dataset path/to/file`.
+Then open http://127.0.0.1:8000. `make build` downloads the product data (224 MB) and the language model (83 MB), checks both against fixed fingerprints so a changed file is refused, and prepares the search index in about 70 seconds. No API keys are needed.
 
 <details>
-<summary>Without uv, or with Docker</summary>
+<summary>Other ways to run it</summary>
+
+With a copy of the data you already have: `uv run fashion-search build --dataset path/to/meta_Amazon_Fashion.jsonl.gz`
+
+Without uv:
 
 ```bash
 python -m venv .venv && source .venv/bin/activate && pip install -e ".[dev,tracking]"
@@ -43,7 +63,7 @@ python -m venv .venv && source .venv/bin/activate && pip install -e ".[dev,track
 fashion-search build && fashion-search serve
 ```
 
-Docker builds the index into a volume on first start:
+With Docker (the first start downloads the data and builds the index into a volume):
 
 ```bash
 docker build -t semantic-fashion-search . && docker run --rm -p 8000:8000 -v fashion-data:/data semantic-fashion-search
@@ -51,18 +71,13 @@ docker build -t semantic-fashion-search . && docker run --rm -p 8000:8000 -v fas
 
 </details>
 
-No API keys are needed. Nothing calls a hosted model: the embedding model runs in-process on CPU.
-
-## Sample usage
-
-From the command line:
+### From the command line
 
 ```bash
 uv run fashion-search search "Rain jacket for a 6-year-old under \$40"
 ```
 
 ```
-Rain jacket for a 6-year-old under $40
 Understood: under $40 · for kids  Searching for: 'Rain jacket for a kids'  (4 ms)
 
  #   Price       Rating   Product                                                          Why
@@ -73,9 +88,9 @@ Understood: under $40 · for kids  Searching for: 'Rain jacket for a kids'  (4 m
  5  $24.98      1.0 (1)   Kids Toddler Boy Girl Down Jacket Windproof Warm Winter ...      keyword #26, semantic #9
 ```
 
-The keyword baseline on the same sentence returns baseball socks, a princess toy set and a harmonica keychain. Titles padded with ages, such as *"Baseball Socks 3 Pairs for Kid Youth Adult(4-20 Years Old)"*, match "6", "year" and "old" more strongly than most rain jackets match "rain jacket". Try it with `--engine keyword`.
+Add `--engine keyword` to see what keyword search returns for the same sentence.
 
-From the HTTP API (interactive docs at http://127.0.0.1:8000/docs):
+### From the API
 
 ```bash
 curl "http://127.0.0.1:8000/api/search?q=rain+jacket+for+a+6-year-old+under+%2440&limit=1"
@@ -84,7 +99,6 @@ curl "http://127.0.0.1:8000/api/search?q=rain+jacket+for+a+6-year-old+under+%244
 ```json
 {
   "query": "rain jacket for a 6-year-old under $40",
-  "engine": "hybrid",
   "interpreted": {
     "search_text": "rain jacket for a kids",
     "max_price": 40.0,
@@ -94,10 +108,8 @@ curl "http://127.0.0.1:8000/api/search?q=rain+jacket+for+a+6-year-old+under+%244
   "took_ms": 2.15,
   "results": [
     {
-      "id": "B00ZPPVNGU",
       "title": "WearWide Kid's Rain Jacket: Big Boys Kids Waterproof Full Length Long Hooded Raincoat Jacket for Children - Blue (Medium)",
       "price": 26.99,
-      "rating": 4.5,
       "url": "https://www.amazon.com/dp/B00ZPPVNGU",
       "why": { "keyword_rank": 3, "semantic_rank": 1, "matched_terms": ["rain", "jacket", "kids"] }
     }
@@ -105,149 +117,167 @@ curl "http://127.0.0.1:8000/api/search?q=rain+jacket+for+a+6-year-old+under+%244
 }
 ```
 
-`engine=keyword` returns the baseline for side-by-side comparison, which is what the demo page's toggle uses.
+Interactive API documentation is at http://127.0.0.1:8000/docs.
 
 ## How it works
 
-![Architecture: offline build, online query path, evaluation and tracking](docs/diagrams/architecture.png)
+![How a request becomes ten products: preparation, search, and measurement](docs/diagrams/architecture.png)
 
-PDF and JPEG versions: [architecture.pdf](docs/diagrams/architecture.pdf), [architecture.jpg](docs/diagrams/architecture.jpg).
+Also as [PDF](docs/diagrams/architecture.pdf) and [JPEG](docs/diagrams/architecture.jpg).
 
-The build runs once. It cleans the 826,108-row dump down to 49,337 priced products, works out who each product is for, computes BM25 weights over each title and its bullet points, and embeds every title with `all-MiniLM-L6-v2`. A manifest records the dataset checksum, model and build time.
+The work splits in two. **Preparation** happens once: the 826,108 raw listings are cleaned down to 49,337 products that show a price, and two indexes are built, one of words and one of meanings. **Search** happens on every request and touches only those indexes, which is why it takes milliseconds.
 
-A query then takes about 2 ms inside the service:
+| Step | What happens | Technique |
+|---|---|---|
+| Read the request | Pull out the budget and who it is for; keep the rest as the thing to look for | Regular expressions |
+| Apply the rules | Mark every product that breaks the budget or the audience as off limits | A true/false flag per product |
+| Search by words | Score products by how well their words match, rarer words counting more | BM25 |
+| Search by meaning | Compare the request's meaning with every product title's meaning | Sentence embeddings, all-MiniLM-L6-v2 |
+| Combine | Merge the two ranked lists, rewarding products both rank highly | Reciprocal rank fusion |
+| Drop repeats | Skip a product that is nearly identical to one already shown | Embedding similarity of 0.92 or more |
+| Explain | Attach the matched words and each list's rank | |
 
-1. **Parse.** Regular expressions pull out the budget ("under $40", "between $20 and $40") and the audience ("a 6-year-old", "my dad", "for a toddler"). Those phrases leave the search text and become filters.
-2. **Filter.** The filters become one true/false flag per product, applied before any scoring. A $55 raincoat cannot reach the page for an "under $40" query, however well it matches.
-3. **Retrieve twice.** BM25 finds the 100 best keyword matches among allowed products; the embedding model finds the 100 closest in meaning.
-4. **Fuse.** Reciprocal rank fusion adds 1 / (60 + rank) from each list, so products both methods like rise to the top without tuning any weights.
-5. **Collapse variants.** A product within cosine 0.92 of one already shown is skipped. Amazon lists each colour and size separately, and four colours of one jacket are one recommendation.
-6. **Explain.** Each result carries its rank in each list and the query words it contains.
+[docs/design.md](docs/design.md) covers each step in detail: interfaces, formulas, timings, configuration and how the design grows. [docs/data.md](docs/data.md) shows how the data was checked and cleaned. The terms in the right column are explained in the [glossary](#glossary).
 
-The component view, algorithms, latency budget and scaling plan are in [docs/design.md](docs/design.md). The data checks behind the cleaning rules are in [docs/data.md](docs/data.md).
+## The evidence
 
-## Evidence against the keyword baseline
+The comparison is fair by construction: the keyword baseline is this same service with the request reader switched off and only word search running. Each row below adds one step.
 
-The baseline is the same service with the parser switched off and only BM25 running over the raw query. Each row adds one stage:
-
-| Variant | nDCG@10 | Precision@10 | Distinct relevant@10 | Constraints met | Repeats per page | p95 ms |
+| Version | Quality score (nDCG@10) | Results that fit | Distinct results that fit | Budget and age respected | Repeats per page | Time, ms (p95) |
 |---|---:|---:|---:|---:|---:|---:|
-| `keyword` (baseline) | 0.643 | 0.631 | 0.606 | 63% | 0.31 | 0.6 |
-| `keyword+parse` | 0.756 | 0.741 | 0.688 | 94% | 0.56 | 0.7 |
-| `semantic` | 0.848 | 0.834 | 0.738 | 96% | 1.09 | 2.2 |
-| `hybrid` | 0.871 | 0.856 | 0.791 | 97% | 0.69 | 2.5 |
-| **`hybrid+dedup`** (shipped) | 0.849 | 0.828 | **0.825** | **97%** | **0.03** | 2.6 |
+| Keyword search (baseline) | 0.643 | 63% | 61% | 63% | 0.31 | 0.6 |
+| + reads budget and audience | 0.756 | 74% | 69% | 94% | 0.56 | 0.7 |
+| meaning search only | 0.848 | 83% | 74% | 96% | 1.09 | 2.2 |
+| words and meaning combined | 0.871 | 86% | 79% | 97% | 0.69 | 2.5 |
+| **+ drops repeats (shipped)** | 0.849 | 83% | **83%** | **97%** | **0.03** | 2.6 |
 
-By query type, nDCG@10 for baseline against shipped: the three brief queries 0.349 → 0.645, occasion queries 0.736 → 0.841, queries with a budget or audience 0.406 → 0.831, plain keyword queries 0.928 → 1.000. The semantic pipeline is better on 20 queries, equal on 9 and worse on 3, by at most 0.07.
+By kind of request, the quality score goes from 0.349 to 0.645 for the three requests in the brief, 0.736 to 0.841 for occasion requests ("something to wear to a job interview"), 0.406 to 0.831 for requests with a budget or age, and 0.928 to 1.000 for plain keyword requests ("leather belt"). The service is better on 20 of the 32 requests, equal on 9, and slightly worse on 3, by at most 0.07. The gain in quality score is +0.21, with a 95% range of +0.12 to +0.31, so even with only 32 requests it is very unlikely to be luck.
 
-**How relevance is judged.** Each of the 32 queries in [eval/queries.toml](eval/queries.toml) has rules: title patterns that must match, patterns that disqualify, and the budget and audience to respect. Because the judge counts every relevant product in the catalog, nDCG uses the true ideal ranking. The rules are keyword patterns, which favours the baseline. One example from the report: the judge rejects a Merrell Moab hiking boot for *"women's waterproof hiking boots under $100"* because the title never says "hiking".
+**How "fits" is decided.** Each test request in [eval/queries.toml](eval/queries.toml) has written rules: words the product title must contain, words that rule it out, and the budget and audience to respect. The rules were written before any results were seen. Because they are word rules, they lean in keyword search's favour: they reject a Merrell hiking boot for *"women's waterproof hiking boots under $100"* because its title never says "hiking".
 
-**Why the shipped variant scores below plain `hybrid` on nDCG.** The judge counts four colours of one jacket as four relevant results, so removing repeats costs nDCG. Counting each product once, the shipped variant is the best of the five. See decision 5.
+**Why the shipped version scores slightly lower than the row above it.** The rules count four colours of one jacket as four good results. Counting each product once, the shipped version is the best of the five (decision 5 below).
 
-**Latency.** Over HTTP on one server process (Apple M4 Max), p95 is 3.6 ms for one client, 15 ms with 8 clients at once and 65 ms with 32, against a 1.5 s budget. Reproduce with `make benchmark` while the server runs.
+**Speed under load.** On one server process, 95 of 100 searches finish within 3.6 ms with one shopper, 15 ms with 8 at once and 65 ms with 32 at once. The full report is [docs/evaluation.md](docs/evaluation.md), and [docs/experiments.md](docs/experiments.md) shows which settings matter and which do not.
 
-[docs/experiments.md](docs/experiments.md) shows how sensitive the results are to the fusion constant, the candidate count, the duplicate threshold and what text gets embedded.
+## Five design decisions
 
-## Decision log
+### 1. Search by words and by meaning, and combine the two
 
-### 1. Hybrid retrieval: BM25 plus a small local embedding model, fused by rank
+*In short: each method catches what the other misses.*
 
-**Alternatives.** Keyword search alone; embeddings alone; a hosted embedding API; an LLM that reranks or generates the answer.
+**Alternatives.** Keyword search alone; meaning search alone; a paid embedding service; a large language model that reranks or writes the answer.
 
-**Evidence.** Embeddings alone lift nDCG@10 from 0.756 to 0.848 once constraints are parsed, and fusing them with BM25 lifts it to 0.871. BM25 supplies exact brand and product words; embeddings supply meaning ("shades" finds sunglasses, "keep my neck warm" finds scarves). Reciprocal rank fusion needs no score calibration and is flat for k between 30 and 120. `all-MiniLM-L6-v2` runs on CPU through ONNX Runtime: 0.8 ms per query and no network call, so there is no per-request cost or outage risk from a model provider. Embedding titles alone beat titles plus bullet points (0.849 against 0.809), because bullets are mostly care labels and padded keywords.
+**Evidence.** Meaning search alone lifts the quality score from 0.756 to 0.848 once the rules are read; combining it with word search lifts it to 0.871. Word search is precise on brands and product names; meaning search handles synonyms and descriptions. Reciprocal rank fusion combines them using positions only, so there are no weights to tune, and results barely change across its setting (k from 30 to 120). The language model is small (22 million parameters), runs on the server's own processor in under a millisecond per request, and costs nothing per search. Embedding titles alone beat titles plus bullet points (0.849 against 0.809), because bullet points are mostly care labels and repeated keywords.
 
-**What would change it.** A labelled set of a few hundred real queries where a retrieval-tuned model (bge-small, or one fine-tuned on Amazon's ESCI shopping queries) or a cross-encoder reranker over the top 50 gains more than about 0.03 nDCG within budget. The latency headroom is there: today's p95 uses a quarter of one percent of it.
+**What would change it.** A test set of a few hundred real requests on which a model trained for product search, or a reranker over the top 50, gains more than about 0.03 within the time budget. Today's searches use a quarter of one percent of that budget.
 
-### 2. Budget and audience are parsed by rules and enforced as hard filters before ranking
+### 2. Read the budget and audience with rules, and enforce them before ranking
 
-**Alternatives.** Leave "under $40" for the embedding model to interpret; filter after ranking; parse with an LLM.
+*In short: never show a shopper something that breaks what they asked for.*
 
-**Evidence.** The parser alone moves constraint compliance from 63% to 94% and nDCG from 0.643 to 0.756. The keyword baseline ignores "$40" and "6-year-old" as meaning, and an embedding model cannot compare numbers. Filtering before ranking means a full page of valid products whenever ten exist; filtering afterwards can leave three. Rules take 0.02 ms, return the same answer every time and are covered by 27 unit tests. An LLM call would add a network round trip of hundreds of milliseconds, a cost per query and a second failure mode, with no gain on the constraint types in the brief. Audience is read on two axes: life stage restricts ("6-year-old" means children's items only), gender only excludes ("my son" removes women's and girls' items but keeps men's, because a son can be 30).
+**Alternatives.** Let meaning search interpret "under $40"; remove rule-breaking products after ranking; ask a large language model to read the request.
 
-**What would change it.** Query logs showing a meaningful share of budget or audience phrasings the rules miss. The `QueryParser` interface takes an LLM-backed parser without touching anything else; I would run it with a 400 ms timeout and fall back to the rules.
+**Evidence.** Reading the rules alone takes "budget and age respected" from 63% to 94% and the quality score from 0.643 to 0.756. Neither keyword nor meaning search can compare numbers. Applying the rules before ranking gives a full page of valid products whenever ten exist; removing products afterwards can leave three. The rules take 0.02 ms, always give the same answer and have 27 tests. A large language model would add hundreds of milliseconds, a cost per search and another way to fail, with no gain on the request types in the brief. Audience is read on two axes: a life stage narrows ("6-year-old" means children's items only), a gender only excludes ("my son" removes women's and girls' items but keeps men's, since a son can be 30).
 
-### 3. Index only listings that show a price: 49,337 of 826,108
+**What would change it.** Search logs showing many budget or audience phrasings the rules miss. A language-model reader can replace the rules without changing anything else; I would give it a 400 ms time limit and fall back to the rules.
 
-**Alternatives.** Index everything; index by popularity.
+### 3. Search only the products that show a price: 49,337 of 826,108
 
-**Evidence.** Only 6.1% of listings carry a price. A budget query can only be honoured on a priced item, and the priced listings are the active part of the catalog: four times the reviews on average (59.5 against 15.3), seven times as likely to have a description (35% against 5%), and mostly listed from 2019 to 2022 where unpriced ones cluster in 2016 to 2019. It also keeps the build to about 70 seconds on a laptop.
+*In short: a budget can only be respected on a product with a price, and those are the active listings.*
 
-**What would change it.** A feed with current prices for the rest. `fashion-search build --scope all` indexes every listing with no code change; exact search over 826k vectors takes about 5 ms, though the vectors then need 1.3 GB of memory.
+**Alternatives.** Search every listing; keep the most reviewed.
 
-### 4. Exact search in NumPy, no vector database
+**Evidence.** Only 6.1% of listings show a price. Those listings average four times as many reviews (59.5 against 15.3), are seven times as likely to have a description (35% against 5%), and were mostly listed in 2019 to 2022, where unpriced ones cluster in 2016 to 2019. Fewer products also keep preparation to about 70 seconds.
 
-**Alternatives.** FAISS or HNSW in-process; a vector database such as Qdrant, pgvector or OpenSearch.
+**What would change it.** A catalog feed with current prices for the rest. `fashion-search build --scope all` includes every listing with no code change; searching all 826,108 takes about 5 ms, though it needs 1.3 GB of memory.
 
-**Evidence.** A matrix product over 49,337 × 384 floats takes 0.7 ms. Filters stay exact: approximate indexes lose recall when a filter removes most candidates, which is exactly the "kids, under $40" case. One process, nothing else to deploy or keep in sync.
+### 4. Compare against every product directly instead of using a vector database
 
-**What would change it.** A catalog past a few million products, or many replicas sharing one index. The swap is a new class behind the `Retriever` interface: an HNSW index with per-shard filters, or a managed vector database.
+*In short: at this size, the simple way is faster, exact and has nothing extra to run.*
 
-### 5. Collapse colour and size variants, even though it lowers nDCG
+**Alternatives.** An approximate index such as FAISS or HNSW; a vector database such as Qdrant, pgvector or OpenSearch.
 
-**Alternatives.** Show the ranking as is; maximal marginal relevance; group by a product family id.
+**Evidence.** Comparing a request with all 49,337 products takes 0.7 ms. The rules stay exact: approximate indexes miss results when a rule removes most products, which is the "kids, under $40" case. There is one process and nothing else to deploy or keep in sync.
 
-**Evidence.** Without it, 0.69 results per page repeat a product already shown; with it, 0.03. Counting each product once, relevant results per page rise from 7.9 to 8.3. nDCG drops from 0.871 to 0.849 only because the judge rewards repeats. The 0.92 threshold comes from measurement, not tuning: among top results, pairs of title embeddings at 0.92 or above were mostly the same product in another colour or size, and below it only 6% were. I tried MMR first; it cost relevance and still left the four colours of one jacket on the page, because fused scores are nearly flat at the top.
+**What would change it.** A catalog of several million products, or many servers sharing one index. The replacement plugs in behind the same interface as today's search.
 
-**What would change it.** A product family id in the catalog feed (group by it instead of by similarity), or click data showing shoppers want colour variants as separate tiles.
+### 5. Drop colour and size repeats, even though the quality score falls slightly
 
-## Reproducibility and tracking
+*In short: four colours of one jacket are one choice, not four.*
 
-Every claim in this README can be regenerated:
+**Alternatives.** Show the ranking as it is; a standard diversity method (maximal marginal relevance); group by a product family code.
 
-| Command | Produces |
+**Evidence.** Repeats fall from 0.69 to 0.03 per page, and distinct good results rise from 79% to 83%. The quality score drops from 0.871 to 0.849 only because the rules reward repeats. The 0.92 cut-off was measured, not tuned: among top results, pairs of products this similar were mostly the same item in another colour or size, and below it only 6% were. The diversity method was tried first; it cost quality and still showed the four colours, because combined scores are nearly flat at the top.
+
+**What would change it.** A product family code in the catalog (group by it instead), or click data showing shoppers want each colour as its own result.
+
+## Reproducibility, versions and the stakeholder dashboard
+
+Every number in this README can be regenerated with one command:
+
+| Command | What it produces |
 |---|---|
-| `make evaluate` | [docs/evaluation.md](docs/evaluation.md) and its JSON |
-| `make experiments` | [docs/experiments.md](docs/experiments.md) |
-| `make track` | one MLflow run per pipeline version and [docs/dashboard.html](docs/dashboard.html) |
-| `make mlflow` | the MLflow UI at http://127.0.0.1:5000 |
-| `make benchmark` | HTTP latency at 1, 8 and 32 concurrent clients |
+| `make evaluate` | the full comparison, [docs/evaluation.md](docs/evaluation.md) |
+| `make experiments` | the settings checks, [docs/experiments.md](docs/experiments.md) |
+| `make track` | one MLflow record per version, and the [stakeholder dashboard](docs/dashboard.html) |
+| `make mlflow` | the MLflow viewer at http://127.0.0.1:5000 |
+| `make benchmark` | speed with 1, 8 and 32 shoppers at once (server running) |
 
-[eval/versions.toml](eval/versions.toml) lists six pipeline versions, from keyword search to what ships, each adding one change and pinning its own settings. `make track` rebuilds each one from configuration and logs it to MLflow with its parameters, metrics, per-query results and the checksums of the dataset, model and query set, plus the git commit. The same runs feed a [stakeholder dashboard](docs/dashboard.html) that translates the metrics into customer terms: how often the first three results contain a good match, whether budgets are honoured, how often a search dead-ends.
+[eval/versions.toml](eval/versions.toml) lists six versions of the pipeline, from keyword search to what ships, each adding one change and pinning its own settings. `make track` rebuilds each from that file and records it in MLflow with its settings, results, per-request detail, the git commit and the fingerprints of the data, model and test set. Anyone can reproduce any version without an old copy of the code.
+
+The same records feed a dashboard for non-technical readers. It answers questions such as *"how often does a shopper see a good match before scrolling?"* and *"do we respect the budget?"*, shows how each version moved those answers, and maps each one back to the engineering metric it comes from.
 
 ![Stakeholder dashboard: customer measures by version](docs/images/dashboard.png)
 
-## Project layout
+## Limitations and next steps
+
+- **The test set is small.** 32 requests, judged by written rules. The title-only choice was made on the same requests. Next: a few hundred requests from real search logs, judged by people, split into a set for tuning and a set for the final check.
+- **Some shopper words never appear in product titles.** For *"something to wear to a job interview"*, sellers write "business casual" or "office", so the quality score is 0.47 and several listings that merely mention "job", such as a socks pack called "The Job Site", get through. For *"men's running shoes under $50"*, the small model mixes up running shoes and running shorts. A model trained on shopping queries, or rewriting the request into catalog vocabulary, is the first thing to test.
+- **"Outfit" means one kind of item.** The beach request returns dresses, cover-ups and rompers, rarely sandals or a hat. Splitting an outfit into item types and filling each is the natural next feature.
+- **Age is not matched to size.** "6-year-old" limits results to children's items but does not prefer size 6.
+- **No review signal.** A listing with one 1-star review can outrank one with 1,441 good reviews. A small boost for well-reviewed products, checked against click data, would help.
+
+## For engineers
 
 ```
 src/fashion_search/
-  config.py          settings with defaults, overridable by FASHION_SEARCH_* variables
+  config.py          settings with defaults; every one overridable by a FASHION_SEARCH_* variable
   models.py          Product, Filters, ParsedQuery, Hit, SearchResult
-  catalog.py         clean the raw dump, infer audience, store products
-  text.py            tokenising and stemming shared by BM25 and explanations
-  query_parser.py    budget and audience extraction
-  embeddings.py      ONNX sentence encoder
-  retrievers.py      BM25 and exact cosine retrieval
-  filters.py         constraints as a boolean mask
-  ranking.py         reciprocal rank fusion, variant collapse
-  service.py         the pipeline
-  container.py       wires the variants: the only place concrete classes meet
-  indexer.py         offline build and manifest
-  downloads.py       checksummed downloads
+  catalog.py         clean the raw data, work out the audience, store products
+  text.py            word splitting and stemming, shared by word search and explanations
+  query_parser.py    budget and audience
+  embeddings.py      the language model, run with ONNX Runtime
+  retrievers.py      word search (BM25) and meaning search (cosine similarity)
+  filters.py         rules as a true/false flag per product
+  ranking.py         combining lists, dropping repeats
+  service.py         the search pipeline
+  container.py       the one place that decides which parts work together
+  indexer.py         preparation, with a manifest of what was built from what
   api.py, cli.py     HTTP and command line
-  web/               demo page, no build step
-  evaluation/        relevance rules, metrics, report, MLflow tracking, dashboard
-eval/                test queries and pipeline versions
-scripts/             experiments, latency benchmark, diagram rendering
-tests/               106 tests, offline, about 3 seconds
+  web/               the demo page
+  evaluation/        test rules, metrics, report, MLflow tracking, dashboard
+eval/                test requests and pipeline versions
+scripts/             experiments, speed test, diagram rendering, demo recording
+tests/               106 tests, no network needed, about 3 seconds
 docs/                design, data checks, evaluation, experiments, dashboard, diagrams
 ```
 
-## Quality
+`make check` runs the linter, strict type checking and the tests (97% line coverage). The same checks run on GitHub Actions for every push. The tests need no data, model or network: a tiny stand-in replaces the language model. [docs/diagrams/components.pdf](docs/diagrams/components.pdf) shows how the parts connect and how the design follows the SOLID principles.
 
-```bash
-make check
-```
+## Glossary
 
-That runs `ruff`, `mypy --strict` and 106 tests with 97% line coverage. The tests need no network, dataset or model: a small hashing encoder stands in for MiniLM. The same checks run in GitHub Actions on every push.
+| Term | Plain meaning |
+|---|---|
+| Keyword search, BM25 | Matches the words you typed. BM25 is the standard formula: rare words count more, and a word repeated in a long title counts less. |
+| Embedding | A list of 384 numbers that captures what a sentence means. Sentences with similar meaning get similar numbers, even with no words in common. |
+| Language model | Here, a small open-source model (all-MiniLM-L6-v2) that turns text into embeddings. It runs on the server and does not generate text. |
+| Reciprocal rank fusion | A way to merge two ranked lists: each product earns points for its position in each list, so products both lists like rise to the top. |
+| Quality score, nDCG@10 | From 0 to 1, how good the first ten results are, giving more credit to good results near the top. 1 means every slot that could hold a good result does. |
+| Precision@10 | Share of the first ten results that fit the request. |
+| p95 | 95 of every 100 searches are at least this fast. |
+| 95% range (bootstrap interval) | How much the measured gain could move if we had picked a different 32 requests. |
+| MLflow | An open-source tool that keeps a record of every version tested: its settings, results and inputs. |
 
-## Limitations and next steps
+## Data and licence
 
-- **The test set is small and rule-judged.** 32 queries, judged by title patterns. The title-only embedding choice was made on the same queries. The next step is a few hundred queries from real search logs with human graded judgments, split into a tuning set and a held-out set.
-- **Some shopper words never appear in titles.** For *"something to wear to a job interview"* sellers write "business casual" or "office", so nDCG is 0.47; BM25 still lets in two listings that mention "job". *"Men's running shoes under $50"* returns running shorts because MiniLM blurs shoes and shorts. A retrieval-tuned or ESCI-fine-tuned model, or LLM query rewriting into catalog vocabulary behind the parser interface, are the fixes to test first.
-- **"Outfit" means one category today.** The beach query returns dresses, cover-ups and rompers but rarely sandals or a hat. Splitting an outfit query into item types and filling a slot for each is the natural extension.
-- **Age is not matched to size.** "6-year-old" restricts to children's items but does not prefer size 6.
-- **No popularity or quality signal.** A listing with one 1-star review can rank above one with 1,441 reviews. A small prior on review count and rating, tested against click data, would help.
-
-## Data
-
-[Amazon Reviews 2023](https://huggingface.co/datasets/McAuley-Lab/Amazon-Reviews-2023), Fashion item metadata, from the McAuley Lab at UC San Diego (Hou et al., *Bridging Language and Items for Retrieval and Recommendation*, 2024). The data is downloaded at build time and not redistributed here. The embedding model is [sentence-transformers/all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2), Apache 2.0. Code is MIT licensed.
+Product data: [Amazon Reviews 2023](https://huggingface.co/datasets/McAuley-Lab/Amazon-Reviews-2023), Fashion metadata, McAuley Lab, UC San Diego (Hou et al., *Bridging Language and Items for Retrieval and Recommendation*, 2024). It is downloaded during preparation and not stored in this repository. Language model: [sentence-transformers/all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2), Apache 2.0. Code: MIT.

@@ -1,4 +1,4 @@
-"""Command-line entry point: ``fashion-search build | search | serve | evaluate``."""
+"""Command line: ``fashion-search build | search | serve | evaluate | track``."""
 
 from __future__ import annotations
 

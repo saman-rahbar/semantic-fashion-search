@@ -1,4 +1,7 @@
-"""Tokenisation shared by the keyword index, the query parser and result explanations."""
+"""Split text into comparable words, so "Women's Jackets" and "womens jacket" match.
+
+Shared by the keyword index, keyword queries and the "matched words" explanation.
+"""
 
 from __future__ import annotations
 

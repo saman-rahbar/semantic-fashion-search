@@ -1,4 +1,4 @@
-"""Hard constraints applied as a boolean mask before any scoring happens.
+"""The shopper's rules (budget, audience) as a yes or no flag per product, set before scoring.
 
 Filtering first, rather than dropping results afterwards, means a query such as
 "rain jacket for a 6-year-old under $40" ranks only the products that qualify, and a

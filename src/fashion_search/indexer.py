@@ -1,4 +1,4 @@
-"""Offline build: raw dump to a clean catalog, a BM25 matrix and product embeddings."""
+"""Preparation, run once: raw dump to a clean catalog, a keyword index and product embeddings."""
 
 from __future__ import annotations
 
