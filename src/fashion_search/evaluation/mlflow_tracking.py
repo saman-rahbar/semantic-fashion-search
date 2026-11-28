@@ -9,6 +9,7 @@ attached to the parent run. Runs live in a local SQLite file, so no server is ne
 
 from __future__ import annotations
 
+import importlib
 import os
 from collections.abc import Sequence
 from dataclasses import asdict
@@ -83,7 +84,7 @@ def metric_values(result: VersionResult) -> dict[str, float]:
 def _connect(settings: Settings) -> ModuleType:
     os.environ.setdefault("MLFLOW_DISABLE_AGENT_HINT", "1")
     try:
-        import mlflow
+        mlflow = importlib.import_module("mlflow")
     except ImportError as exc:
         raise TrackingUnavailableError(
             "MLflow is not installed. Run `uv sync --extra tracking` or `pip install -e '.[tracking]'`."
