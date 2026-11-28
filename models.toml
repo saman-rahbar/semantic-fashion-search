@@ -1,29 +1,41 @@
-# Embedding models the service can use.
+# Embedding models. "minilm" (all-MiniLM-L6-v2) is built in and the default.
 #
-# The default, "minilm" (sentence-transformers/all-MiniLM-L6-v2), is built in. Add a
-# model here, then:
-#
-#   fashion-search build --model <name>     embed the catalog with it, next to the others
-#   add `model = "<name>"` to a version in eval/versions.toml and run `make track`
-#                                           to compare it with the baseline and the default
+#   fashion-search build --model <name>     download it and embed the catalog
+#   make trial MODELS=minilm,<name>         compare it with the default and keyword search
 #   FASHION_SEARCH_MODEL=<name> fashion-search serve
-#                                           serve it once it has earned its place
 #
-# A model needs `model.onnx` and `tokenizer.json`, from either a checksummed archive
-# (`url` and `sha256`) or a local folder (`path`). Set `pooling` and any prefixes to match
-# how the model was trained; its model card says which.
+# Sources: a Hugging Face repo pinned to a commit (huggingface, revision, sha256 of the
+# ONNX file), a .tar.gz (url, sha256), or a local folder with model.onnx and tokenizer.json
+# (path). Copy pooling and prefixes from the model card. Results: docs/model-trial.html.
 
-# A public retrieval model. Export it once with:
-#   pip install "optimum[exporters]"
-#   optimum-cli export onnx --model BAAI/bge-small-en-v1.5 data/models/bge-small
-#
-# [model.bge-small]
-# description = "BAAI/bge-small-en-v1.5, 384 dimensions, MIT"
-# path = "data/models/bge-small"
-# pooling = "cls"
-# query_prefix = "Represent this sentence for searching relevant passages: "
+# Trained on 215 million question and answer pairs for semantic search; same size as the default.
+# Its model card does not state a licence.
+[model.multi-qa-minilm]
+description = "sentence-transformers/multi-qa-MiniLM-L6-cos-v1: 6 layers, 384 dimensions, tuned for search"
+huggingface = "sentence-transformers/multi-qa-MiniLM-L6-cos-v1"
+revision = "b207367332321f8e44f96e224ef15bc607f4dbf0"
+sha256 = "826501e8460f6e1a83fa30a9b173f051100abda5559e1352efc0e3fe3136afc2"
+pooling = "mean"
 
-# Your own model, fine-tuned on shopping queries and exported the same way:
+# The strongest general-purpose sentence-transformers model; larger and slower.
+[model.mpnet]
+description = "sentence-transformers/all-mpnet-base-v2: 12 layers, 768 dimensions, Apache 2.0"
+huggingface = "sentence-transformers/all-mpnet-base-v2"
+revision = "e8c3b32edf5434bc2275fc9bab85f82640a19130"
+sha256 = "74187b16d9c946fea252e120cfd7a12c5779d8b8b86838a2e4c56573c47941bd"
+pooling = "mean"
+
+# A model trained for retrieval, which reads queries with an instruction in front.
+[model.bge-small]
+description = "BAAI/bge-small-en-v1.5: 12 layers, 384 dimensions, MIT"
+huggingface = "BAAI/bge-small-en-v1.5"
+revision = "5c38ec7c405ec4b44b94cc5a9bb96e735b38267a"
+sha256 = "828e1496d7fabb79cfa4dcd84fa38625c0d3d21da474a00f08db0f559940cf35"
+pooling = "cls"
+query_prefix = "Represent this sentence for searching relevant passages: "
+
+# Your own model, for example MiniLM fine-tuned on your search logs and exported with
+#   optimum-cli export onnx --model path/to/checkpoint models/shop-tuned-v1
 #
 # [model.shop-tuned-v1]
 # description = "MiniLM fine-tuned on our search logs"

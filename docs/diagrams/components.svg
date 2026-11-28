@@ -39,7 +39,7 @@
   <rect x="680" y="142" width="300" height="78" rx="10" class="box"/>
   <text x="696" y="168" class="h">evaluation/</text>
   <text x="696" y="190" class="t">runner: metrics and report</text>
-  <text x="696" y="208" class="t">tracking: MLflow and dashboard</text>
+  <text x="696" y="208" class="t">tracking: versions, model trials, MLflow</text>
 
   <!-- Composition root -->
   <text x="40" y="270" class="label" fill="#9a5b12">COMPOSITION ROOT</text>
@@ -78,33 +78,41 @@
 
   <!-- Protocols -->
   <text x="910" y="270" class="label" fill="#2a5ea8">INTERFACES</text>
-  <rect x="910" y="284" width="300" height="84" rx="10" class="proto"/>
-  <text x="926" y="310" class="h">QueryParser</text>
-  <text x="926" y="334" class="m">parse(query) → ParsedQuery</text>
-  <text x="926" y="354" class="t">query_parser.py</text>
-  <rect x="910" y="392" width="300" height="84" rx="10" class="proto"/>
-  <text x="926" y="418" class="h">Retriever</text>
-  <text x="926" y="442" class="m">retrieve(text, k, allowed) → Ranked</text>
-  <text x="926" y="462" class="t">retrievers.py</text>
-  <rect x="910" y="500" width="300" height="84" rx="10" class="proto"/>
-  <text x="926" y="526" class="h">Encoder</text>
-  <text x="926" y="550" class="m">encode_documents · encode_query</text>
-  <text x="926" y="570" class="t">embeddings.py · models.toml</text>
+  <rect x="910" y="284" width="300" height="64" rx="10" class="proto"/>
+  <text x="926" y="306" class="h">QueryParser</text>
+  <text x="926" y="324" class="m">parse(query) → ParsedQuery</text>
+  <text x="926" y="340" class="t">query_parser.py</text>
+  <rect x="910" y="362" width="300" height="64" rx="10" class="proto"/>
+  <text x="926" y="384" class="h">Retriever</text>
+  <text x="926" y="402" class="m">retrieve(text, k, allowed) → Ranked</text>
+  <text x="926" y="418" class="t">retrievers.py</text>
+  <rect x="910" y="440" width="300" height="64" rx="10" class="proto"/>
+  <text x="926" y="462" class="h">Encoder</text>
+  <text x="926" y="480" class="m">encode_documents · encode_query</text>
+  <text x="926" y="496" class="t">embeddings.py · used by SemanticRetriever</text>
+  <rect x="910" y="518" width="300" height="64" rx="10" class="proto"/>
+  <text x="926" y="540" class="h">ResultStage</text>
+  <text x="926" y="558" class="m">apply(ranked, limit) → Ranked</text>
+  <text x="926" y="574" class="t">ranking.py</text>
 
   <!-- Implementations -->
   <text x="1270" y="270" class="label" fill="#5f6672">IMPLEMENTATIONS</text>
-  <rect x="1270" y="284" width="370" height="84" rx="10" class="box"/>
-  <text x="1286" y="310" class="h">RuleBasedParser · PassthroughParser</text>
-  <text x="1286" y="332" class="t">regular expressions for price, age, gender;</text>
-  <text x="1286" y="350" class="t">passthrough is the keyword baseline</text>
-  <rect x="1270" y="392" width="370" height="84" rx="10" class="box"/>
-  <text x="1286" y="418" class="h">KeywordRetriever · SemanticRetriever</text>
-  <text x="1286" y="440" class="t">BM25 over a sparse weight matrix;</text>
-  <text x="1286" y="458" class="t">exact cosine over a dense matrix</text>
-  <rect x="1270" y="500" width="370" height="84" rx="10" class="box"/>
-  <text x="1286" y="526" class="h">OnnxEncoder · any model in models.toml</text>
-  <text x="1286" y="548" class="t">MiniLM-L6 with mean pooling on CPU;</text>
-  <text x="1286" y="566" class="t">tests use a 64-bucket stand-in, offline</text>
+  <rect x="1270" y="284" width="370" height="64" rx="10" class="box"/>
+  <text x="1286" y="306" class="h">RuleBasedParser · PassthroughParser</text>
+  <text x="1286" y="324" class="t">regular expressions for price, age, gender;</text>
+  <text x="1286" y="340" class="t">passthrough is the keyword baseline</text>
+  <rect x="1270" y="362" width="370" height="64" rx="10" class="box"/>
+  <text x="1286" y="384" class="h">KeywordRetriever · SemanticRetriever</text>
+  <text x="1286" y="402" class="t">BM25 over a sparse weight matrix;</text>
+  <text x="1286" y="418" class="t">exact cosine over a dense matrix</text>
+  <rect x="1270" y="440" width="370" height="64" rx="10" class="box"/>
+  <text x="1286" y="462" class="h">OnnxEncoder · any model in models.toml</text>
+  <text x="1286" y="480" class="t">pinned Hugging Face repo, archive or local folder;</text>
+  <text x="1286" y="496" class="t">tests use a 64-bucket stand-in, offline</text>
+  <rect x="1270" y="518" width="370" height="64" rx="10" class="box"/>
+  <text x="1286" y="540" class="h">DuplicateFilter</text>
+  <text x="1286" y="558" class="t">skips a result within cosine 0.92</text>
+  <text x="1286" y="574" class="t">of one already shown</text>
 
   <!-- arrows -->
   <path d="M190,220 C190,250 270,250 270,276" class="flow" marker-end="url(#arrow)"/>
@@ -112,15 +120,15 @@
   <path d="M830,220 C830,252 350,252 350,276" class="flow" marker-end="url(#arrow)"/>
   <path d="M380,434 H422" class="flow" marker-end="url(#arrow)"/>
   <text x="386" y="424" class="edge">builds</text>
-  <path d="M850,326 H902" class="flow" marker-end="url(#arrow)"/>
-  <path d="M850,434 H902" class="flow" marker-end="url(#arrow)"/>
-  <text x="856" y="320" class="edge">uses</text>
-  <path d="M1060,476 V492" class="flow" marker-end="url(#arrow)"/>
-  <text x="1068" y="489" class="edge">semantic retriever uses</text>
-  <path d="M1270,326 H1218" class="impl" marker-end="url(#open)"/>
-  <path d="M1270,434 H1218" class="impl" marker-end="url(#open)"/>
-  <path d="M1270,542 H1218" class="impl" marker-end="url(#open)"/>
-  <text x="1222" y="378" class="edge">implements</text>
+  <path d="M850,316 H902" class="flow" marker-end="url(#arrow)"/>
+  <path d="M850,394 H902" class="flow" marker-end="url(#arrow)"/>
+  <path d="M850,550 H902" class="flow" marker-end="url(#arrow)"/>
+  <text x="856" y="309" class="edge">uses</text>
+  <path d="M1270,316 H1218" class="impl" marker-end="url(#open)"/>
+  <path d="M1270,394 H1218" class="impl" marker-end="url(#open)"/>
+  <path d="M1270,472 H1218" class="impl" marker-end="url(#open)"/>
+  <path d="M1270,550 H1218" class="impl" marker-end="url(#open)"/>
+  <text x="1220" y="358" class="edge">implements</text>
 
   <!-- Domain -->
   <text x="40" y="636" class="label" fill="#5f6672">DATA TYPES · domain.py, frozen dataclasses</text>

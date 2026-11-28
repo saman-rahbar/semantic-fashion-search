@@ -46,7 +46,7 @@ class OnnxEncoder:
     ) -> None:
         self._tokenizer = Tokenizer.from_file(str(model_dir / "tokenizer.json"))
         self._tokenizer.enable_truncation(max_length=max_tokens)
-        self._tokenizer.enable_padding(pad_id=0, pad_token="[PAD]")
+        self._tokenizer.enable_padding(pad_id=self._pad_id(), pad_token=self._pad_token())
         options = ort.SessionOptions()
         options.log_severity_level = 3
         self._session = ort.InferenceSession(str(model_dir / "model.onnx"), options, providers=["CPUExecutionProvider"])
@@ -55,6 +55,13 @@ class OnnxEncoder:
         self._query_prefix = query_prefix
         self._document_prefix = document_prefix
         self._batch_size = batch_size
+
+    def _pad_token(self) -> str:
+        """BERT-style models pad with [PAD], RoBERTa and MPNet with <pad>."""
+        return next((t for t in ("[PAD]", "<pad>") if self._tokenizer.token_to_id(t) is not None), "[PAD]")
+
+    def _pad_id(self) -> int:
+        return self._tokenizer.token_to_id(self._pad_token()) or 0
 
     @classmethod
     def from_spec(cls, spec: ModelSpec, model_dir: Path) -> OnnxEncoder:

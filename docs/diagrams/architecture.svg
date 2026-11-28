@@ -56,7 +56,7 @@
     <rect x="500" y="300" width="200" height="80" rx="10" class="box"/>
     <text x="516" y="327" class="h">Sentence encoder</text>
     <text x="516" y="349" class="t">all-MiniLM-L6-v2, ONNX</text>
-    <text x="516" y="368" class="t">swappable via models.toml</text>
+    <text x="516" y="368" class="t">or any model in models.toml</text>
   </g>
   <g>
     <rect x="730" y="150" width="210" height="96" rx="10" class="box"/>
@@ -191,9 +191,9 @@
   </g>
   <g>
     <rect x="40" y="950" width="200" height="90" rx="10" class="box"/>
-    <text x="56" y="978" class="h">Pipeline versions</text>
-    <text x="56" y="1000" class="t">each adds one change</text>
-    <text x="56" y="1020" class="t">eval/versions.toml</text>
+    <text x="56" y="978" class="h">Versions and models</text>
+    <text x="56" y="1000" class="t">each version adds one change</text>
+    <text x="56" y="1020" class="t">versions.toml · models.toml</text>
   </g>
   <g>
     <rect x="270" y="880" width="200" height="120" rx="10" class="box"/>
@@ -213,7 +213,7 @@
   <g>
     <rect x="500" y="950" width="200" height="90" rx="10" class="box"/>
     <text x="516" y="978" class="h">MLflow</text>
-    <text x="516" y="1000" class="t">one run per version</text>
+    <text x="516" y="1000" class="t">a run per version or model</text>
     <text x="516" y="1020" class="t">params, metrics, checksums</text>
   </g>
   <g>

@@ -72,6 +72,6 @@ After inference from `Department` or the title:
 
 The 4,611 children's products are what a query like "rain jacket for a 6-year-old" can draw on. The evaluation's relevance rules find 29 children's rain jackets under $40 in the whole catalog, several of them colour variants of the same jacket.
 
-## A note on the dataset card
+## Against the dataset card
 
-The brief also links the dataset's Hugging Face page. From the machine this was built on, that page and the project's GitHub Pages site could not be reached (connection reset and a certificate error), so no figure here is copied from them. Everything above comes from the file.
+The [dataset card](https://huggingface.co/datasets/McAuley-Lab/Amazon-Reviews-2023) lists 825.9K Amazon Fashion items, counted from reviews rather than from the metadata file. The file has 826,108 rows; the small gap comes from counting different things. The card's field names match the file's.

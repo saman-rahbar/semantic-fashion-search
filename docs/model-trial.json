@@ -1,0 +1,246 @@
+{
+  "heading": "Model trial: minilm, multi-qa-minilm, mpnet, bge-small",
+  "intro": "The shipped pipeline run once per embedding model, scored on the same test searches as keyword search. Serve the winner with FASHION_SEARCH_MODEL=<name>.",
+  "generated_at": "2026-11-28T01:36:58+00:00",
+  "latency_budget_ms": 1500.0,
+  "provenance": {
+    "package_version": "1.0.0",
+    "git_commit": "5656e19-dirty",
+    "dataset_sha256": "0b121c7494b0216ba3bf80adce9c79286fe08f14086966f841fe6716e1a24b73",
+    "catalog_sha256": "619122c313016da1c5f50f4a69106e89f9c005fc8a197c4597b5c8f2a93f36e9",
+    "catalog_products": "49337",
+    "catalog_scope": "priced",
+    "models_built": "bge-small, minilm, mpnet, multi-qa-minilm",
+    "query_set_sha256": "447319ca4369ada877aca46551b9402e663f05880b9998899a00a122f2da9a79",
+    "python": "3.12.15",
+    "platform": "Darwin arm64",
+    "mlflow_parent_run": "bb42ab300771431f9a46873d7470577a"
+  },
+  "kpis": [
+    {
+      "key": "good_match_top3_pct",
+      "label": "Good match in the top 3",
+      "question": "How often does a shopper see something that fits before scrolling?",
+      "unit": "%",
+      "higher_is_better": true,
+      "source": "Share of queries with at least one relevant product in positions 1 to 3"
+    },
+    {
+      "key": "dead_end_searches_pct",
+      "label": "Dead-end searches",
+      "question": "How often does a shopper get a first page with nothing usable on it?",
+      "unit": "%",
+      "higher_is_better": false,
+      "source": "Share of queries with no relevant product in the top 10"
+    },
+    {
+      "key": "on_target_results_pct",
+      "label": "On-target results",
+      "question": "Of what we show, how much actually fits the request?",
+      "unit": "%",
+      "higher_is_better": true,
+      "source": "Precision@10"
+    },
+    {
+      "key": "requests_honoured_pct",
+      "label": "Budget and age requests honoured",
+      "question": "When a shopper says 'under $40' or 'for a 6-year-old', do we respect it?",
+      "unit": "%",
+      "higher_is_better": true,
+      "source": "Share of returned products meeting the stated price and audience"
+    },
+    {
+      "key": "unique_products_of_10",
+      "label": "Different products per page",
+      "question": "Is the first page ten choices, or the same item in several colours?",
+      "unit": "of 10",
+      "higher_is_better": true,
+      "source": "Results per page minus colour and size repeats"
+    },
+    {
+      "key": "p95_response_ms",
+      "label": "Response time, 95th percentile",
+      "question": "Does search feel instant, within the 1.5 s budget?",
+      "unit": "ms",
+      "higher_is_better": false,
+      "source": "p95 of in-process search time"
+    }
+  ],
+  "versions": [
+    {
+      "version": "baseline",
+      "title": "Keyword search",
+      "change": "BM25 over the words the shopper typed.",
+      "variant": "keyword",
+      "model": "minilm",
+      "embedded_text": "title",
+      "settings": {},
+      "label": "baseline",
+      "run_id": "529e34fe4c6b4f0fb274825689f38660",
+      "kpis": {
+        "good_match_top3_pct": 84.4,
+        "dead_end_searches_pct": 6.2,
+        "on_target_results_pct": 63.1,
+        "requests_honoured_pct": 62.7,
+        "unique_products_of_10": 9.69,
+        "p95_response_ms": 0.56
+      },
+      "engineering": {
+        "precision_at_10": 0.631,
+        "distinct_precision_at_10": 0.606,
+        "ndcg_at_10": 0.643,
+        "constraints_met": 0.627,
+        "near_duplicates_per_page": 0.31,
+        "by_category": {
+          "brief": 0.349,
+          "intent": 0.736,
+          "constrained": 0.406,
+          "keyword": 0.928
+        },
+        "latency_p50_ms": 0.37,
+        "latency_p95_ms": 0.56,
+        "latency_p99_ms": 0.59
+      }
+    },
+    {
+      "version": "minilm",
+      "title": "Model minilm",
+      "change": "sentence-transformers/all-MiniLM-L6-v2: 6 layers, 384 dimensions, Apache 2.0",
+      "variant": "hybrid+dedup",
+      "model": "minilm",
+      "embedded_text": "title",
+      "settings": {},
+      "label": "minilm",
+      "run_id": "b494908eeea2481b9671b92ea02a3557",
+      "kpis": {
+        "good_match_top3_pct": 100,
+        "dead_end_searches_pct": 0,
+        "on_target_results_pct": 82.8,
+        "requests_honoured_pct": 97.3,
+        "unique_products_of_10": 9.97,
+        "p95_response_ms": 2.52
+      },
+      "engineering": {
+        "precision_at_10": 0.828,
+        "distinct_precision_at_10": 0.825,
+        "ndcg_at_10": 0.849,
+        "constraints_met": 0.973,
+        "near_duplicates_per_page": 0.03,
+        "by_category": {
+          "brief": 0.645,
+          "intent": 0.841,
+          "constrained": 0.831,
+          "keyword": 1.0
+        },
+        "latency_p50_ms": 2.11,
+        "latency_p95_ms": 2.52,
+        "latency_p99_ms": 2.92
+      }
+    },
+    {
+      "version": "multi-qa-minilm",
+      "title": "Model multi-qa-minilm",
+      "change": "sentence-transformers/multi-qa-MiniLM-L6-cos-v1: 6 layers, 384 dimensions, tuned for search",
+      "variant": "hybrid+dedup",
+      "model": "multi-qa-minilm",
+      "embedded_text": "title",
+      "settings": {},
+      "label": "multi-qa-minilm",
+      "run_id": "c781992fcb474c8ebf84c8e59a064ebd",
+      "kpis": {
+        "good_match_top3_pct": 100,
+        "dead_end_searches_pct": 0,
+        "on_target_results_pct": 80.6,
+        "requests_honoured_pct": 96.4,
+        "unique_products_of_10": 9.94,
+        "p95_response_ms": 2.59
+      },
+      "engineering": {
+        "precision_at_10": 0.806,
+        "distinct_precision_at_10": 0.8,
+        "ndcg_at_10": 0.826,
+        "constraints_met": 0.964,
+        "near_duplicates_per_page": 0.06,
+        "by_category": {
+          "brief": 0.733,
+          "intent": 0.789,
+          "constrained": 0.799,
+          "keyword": 1.0
+        },
+        "latency_p50_ms": 2.14,
+        "latency_p95_ms": 2.59,
+        "latency_p99_ms": 2.88
+      }
+    },
+    {
+      "version": "mpnet",
+      "title": "Model mpnet",
+      "change": "sentence-transformers/all-mpnet-base-v2: 12 layers, 768 dimensions, Apache 2.0",
+      "variant": "hybrid+dedup",
+      "model": "mpnet",
+      "embedded_text": "title",
+      "settings": {},
+      "label": "mpnet",
+      "run_id": "b38edea5a6dd4ee084dafd28b8a8b115",
+      "kpis": {
+        "good_match_top3_pct": 93.8,
+        "dead_end_searches_pct": 0,
+        "on_target_results_pct": 82.5,
+        "requests_honoured_pct": 95.5,
+        "unique_products_of_10": 9.94,
+        "p95_response_ms": 5.46
+      },
+      "engineering": {
+        "precision_at_10": 0.825,
+        "distinct_precision_at_10": 0.819,
+        "ndcg_at_10": 0.833,
+        "constraints_met": 0.955,
+        "near_duplicates_per_page": 0.06,
+        "by_category": {
+          "brief": 0.625,
+          "intent": 0.841,
+          "constrained": 0.797,
+          "keyword": 0.973
+        },
+        "latency_p50_ms": 4.81,
+        "latency_p95_ms": 5.46,
+        "latency_p99_ms": 5.79
+      }
+    },
+    {
+      "version": "bge-small",
+      "title": "Model bge-small",
+      "change": "BAAI/bge-small-en-v1.5: 12 layers, 384 dimensions, MIT",
+      "variant": "hybrid+dedup",
+      "model": "bge-small",
+      "embedded_text": "title",
+      "settings": {},
+      "label": "bge-small",
+      "run_id": "ed69a630e4664e6088e031e3d00921f0",
+      "kpis": {
+        "good_match_top3_pct": 100,
+        "dead_end_searches_pct": 0,
+        "on_target_results_pct": 81.9,
+        "requests_honoured_pct": 97.3,
+        "unique_products_of_10": 10,
+        "p95_response_ms": 3.57
+      },
+      "engineering": {
+        "precision_at_10": 0.819,
+        "distinct_precision_at_10": 0.819,
+        "ndcg_at_10": 0.836,
+        "constraints_met": 0.973,
+        "near_duplicates_per_page": 0,
+        "by_category": {
+          "brief": 0.54,
+          "intent": 0.846,
+          "constrained": 0.811,
+          "keyword": 1.0
+        },
+        "latency_p50_ms": 3.07,
+        "latency_p95_ms": 3.57,
+        "latency_p99_ms": 3.77
+      }
+    }
+  ]
+}

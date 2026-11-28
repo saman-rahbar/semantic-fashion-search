@@ -25,9 +25,13 @@ class ModelSpec:
 
     name: str
     description: str = ""
+    # Where the model comes from: exactly one of these three.
+    huggingface: str | None = None  # a Hugging Face repo, such as "BAAI/bge-small-en-v1.5"
     url: str | None = None  # a .tar.gz holding model.onnx and tokenizer.json
-    sha256: str | None = None  # required with url; a changed file is refused
-    path: str | None = None  # or a local folder holding the same two files
+    path: str | None = None  # a local folder holding the same two files, e.g. your own model
+    revision: str | None = None  # the Hugging Face commit to pin; required with huggingface
+    onnx_file: str = "onnx/model.onnx"  # where the ONNX export sits inside the Hugging Face repo
+    sha256: str | None = None  # of model.onnx or the archive; required for anything downloaded
     pooling: str = "mean"  # "mean" or "cls", matching how the model was trained
     max_tokens: int = 128
     query_prefix: str = ""  # some models expect an instruction before a search query
@@ -35,10 +39,13 @@ class ModelSpec:
     kind: str = "onnx"  # which encoder class runs it; see embeddings.ENCODERS
 
     def __post_init__(self) -> None:
-        if (self.url is None) == (self.path is None):
-            raise ValueError(f"Model {self.name!r}: give exactly one of url or path")
-        if self.url is not None and not self.sha256:
+        sources = [s for s in (self.huggingface, self.url, self.path) if s is not None]
+        if len(sources) != 1:
+            raise ValueError(f"Model {self.name!r}: give exactly one of huggingface, url or path")
+        if self.path is None and not self.sha256:
             raise ValueError(f"Model {self.name!r}: a downloaded model needs its sha256")
+        if self.huggingface is not None and not self.revision:
+            raise ValueError(f"Model {self.name!r}: pin the Hugging Face commit with revision")
         if self.pooling not in {"mean", "cls"}:
             raise ValueError(f"Model {self.name!r}: pooling must be 'mean' or 'cls'")
 

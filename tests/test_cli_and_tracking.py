@@ -72,7 +72,7 @@ def workspace(tmp_path, raw_dump, monkeypatch):
     monkeypatch.setenv("FASHION_SEARCH_HOME", str(tmp_path / "data"))
     for module in ("fashion_search.cli", "fashion_search.container"):
         monkeypatch.setattr(f"{module}.load_encoder", lambda spec, home: HashingEncoder())
-    monkeypatch.setattr("fashion_search.cli.fetch_model", lambda *a, **k: None)
+    monkeypatch.setattr("fashion_search.downloads.fetch_model", lambda url, folder, *a, **k: folder)
     (tmp_path / "eval").mkdir()
     (tmp_path / "eval" / "queries.toml").write_text(QUERIES)
     (tmp_path / "eval" / "versions.toml").write_text(VERSIONS)
@@ -144,6 +144,7 @@ def test_a_model_trial_compares_models_against_the_baseline(workspace):
     folder = workspace / "data" / "models" / "local"
     folder.mkdir(parents=True)
     (folder / "model.onnx").touch()
+    (folder / "tokenizer.json").touch()
     invoke("build", "--model", "local", "--dataset", str(workspace / "meta.jsonl.gz"))
     invoke("track", "--models", "minilm,local", "--no-mlflow", "--repeats", "1")
     data = read_json(workspace / "docs" / "model-trial.json")

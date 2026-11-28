@@ -58,3 +58,52 @@ def test_unknown_encoder_kind_is_refused():
 
 def test_shipped_models_file_parses():
     assert DEFAULT_MODEL in load_registry(ROOT / "models.toml")
+
+
+def test_hugging_face_models_must_be_pinned():
+    spec = ModelSpec(name="x", huggingface="org/model", revision="abc123", sha256="f" * 64)
+    assert spec.directory(Path("data")) == Path("data/models/x")
+    with pytest.raises(ValueError, match="revision"):
+        ModelSpec(name="x", huggingface="org/model", sha256="f" * 64)
+    with pytest.raises(ValueError, match="exactly one"):
+        ModelSpec(name="x", huggingface="org/model", revision="abc", path="models/x", sha256="f" * 64)
+
+
+def test_shipped_models_are_pinned_hugging_face_models():
+    models = load_registry(ROOT / "models.toml")
+    assert {"minilm", "multi-qa-minilm", "mpnet", "bge-small"} <= set(models)
+    for name in ("multi-qa-minilm", "mpnet", "bge-small"):
+        assert models[name].huggingface and models[name].revision and len(models[name].sha256 or "") == 64
+
+
+@pytest.fixture
+def fake_hub(tmp_path, monkeypatch):
+    """A folder laid out like Hugging Face's download URLs, served through HF_ENDPOINT."""
+    files = tmp_path / "hub" / "org" / "model" / "resolve" / "abc123"
+    (files / "onnx").mkdir(parents=True)
+    (files / "onnx" / "model.onnx").write_bytes(b"onnx weights")
+    (files / "tokenizer.json").write_text("{}")
+    monkeypatch.setenv("HF_ENDPOINT", (tmp_path / "hub").as_uri())
+    return files
+
+
+def test_hugging_face_model_is_downloaded_and_checked(fake_hub, tmp_path):
+    from fashion_search.downloads import ChecksumError, ensure_model, sha256_of
+
+    good = sha256_of(fake_hub / "onnx" / "model.onnx")
+    spec = ModelSpec(name="remote", huggingface="org/model", revision="abc123", sha256=good)
+    folder = ensure_model(spec, tmp_path / "data")
+    assert (folder / "model.onnx").read_bytes() == b"onnx weights"
+    assert (folder / "tokenizer.json").exists()
+
+    tampered = ModelSpec(name="tampered", huggingface="org/model", revision="abc123", sha256="0" * 64)
+    with pytest.raises(ChecksumError):
+        ensure_model(tampered, tmp_path / "data")
+
+
+def test_local_model_with_missing_files_is_refused(tmp_path):
+    from fashion_search.downloads import ensure_model
+
+    spec = ModelSpec(name="mine", path=str(tmp_path / "mine"))
+    with pytest.raises(FileNotFoundError, match=r"model\.onnx and tokenizer\.json"):
+        ensure_model(spec, tmp_path)

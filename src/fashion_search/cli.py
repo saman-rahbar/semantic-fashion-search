@@ -15,7 +15,7 @@ from rich.table import Table
 from fashion_search.config import Settings
 from fashion_search.container import ENGINES, build_service, load_artifacts
 from fashion_search.domain import SearchResult
-from fashion_search.downloads import fetch, fetch_model
+from fashion_search.downloads import ensure_model, fetch
 from fashion_search.embeddings import load_encoder
 from fashion_search.indexer import build_index
 
@@ -147,19 +147,12 @@ def _download_dataset(settings: Settings) -> Path:
 
 def _download_model(settings: Settings) -> None:
     spec = settings.model_spec
-    folder = spec.directory(settings.home)
-    if spec.url is None:
-        if not (folder / "model.onnx").exists():
-            raise typer.BadParameter(f"Model {spec.name!r} expects model.onnx and tokenizer.json in {folder}")
-        return
     with _bar(DownloadColumn()) as bar:
         task = bar.add_task(f"Embedding model {spec.name}", total=None)
-        fetch_model(
-            spec.url,
-            folder,
-            str(spec.sha256),
-            lambda done, total: bar.update(task, completed=done, total=total or None),
-        )
+        try:
+            ensure_model(spec, settings.home, lambda done, total: bar.update(task, completed=done, total=total or None))
+        except FileNotFoundError as missing:
+            raise typer.BadParameter(str(missing)) from None
 
 
 def _build_with_progress(settings: Settings, dataset: Path) -> dict[str, Any]:
